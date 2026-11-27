@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetWorld 3D – Interactive Computer Networking Lab</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for 3D Interactive Simulations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Font Awesome for Crisp Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#040814',
+                            900: '#070d1f',
+                            800: '#0d1633',
+                            700: '#15224b',
+                        },
+                        cyber: {
+                            blue: '#00d2ff',
+                            cyan: '#00f5d4',
+                            purple: '#9d4edd',
+                            pink: '#ff007f',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #040814;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(13, 22, 51, 0.65);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 210, 255, 0.18);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+        }
+
+        .glass-panel-hover:hover {
+            border-color: rgba(0, 245, 212, 0.5);
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.25);
+        }
+
+        /* Glowing Text & Borders */
+        .text-glow-blue {
+            text-shadow: 0 0 18px rgba(0, 210, 255, 0.65);
+        }
+        .text-glow-cyan {
+            text-shadow: 0 0 18px rgba(0, 245, 212, 0.65);
+        }
+        .btn-cyber {
+            background: linear-gradient(135deg, #00d2ff 0%, #7b2cbf 100%);
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.4);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-cyber:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 30px rgba(0, 245, 212, 0.7);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #040814;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00d2ff;
+        }
+
+        /* Canvas container */
+        #canvas-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        #canvas-wrapper:active {
+            cursor: grabbing;
+        }
+
+        /* Subtle grid overlay */
+        .cyber-grid {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(0, 210, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 210, 255, 0.05) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col cyber-grid">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="glass-panel sticky top-0 z-50 px-4 py-3 flex items-center justify-between border-b border-cyan-500/20">
+        <div class="flex items-center gap-3">
+            <button id="sidebar-toggle" class="lg:hidden p-2 rounded-lg bg-navy-800 text-cyan-400 hover:bg-navy-700 transition">
+                <i class="fas fa-bars text-lg"></i>
+            </button>
+            <div onclick="navigateTo('home')" class="flex items-center gap-2.5 cursor-pointer group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-400 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/30 group-hover:rotate-12 transition-transform">
+                    <i class="fas fa-network-wired text-navy-950 text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400">
+                        NETWORLD <span class="text-white">3D</span>
+                    </h1>
+                    <p class="text-[10px] uppercase tracking-widest text-cyan-400/80 hidden sm:block" data-i18n="navSubtitle">Virtual Networking Lab</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Status Pill -->
+        <div class="hidden md:flex items-center gap-4 bg-navy-950/70 px-4 py-1.5 rounded-full border border-cyan-500/20 text-xs">
+            <span class="flex items-center gap-1.5 text-emerald-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span data-i18n="webglActive">WebGL 3D Engine Ready</span>
+            </span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-300"><span data-i18n="progressLabel">Lab Mastery:</span> <strong id="global-progress-text" class="text-cyan-400">0%</strong></span>
+        </div>
+
+        <!-- Right Controls: Language Switcher & Real-Life Scenarios -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <button onclick="openScenarioModal()" class="px-3 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500/40 text-purple-300 text-xs sm:text-sm font-medium flex items-center gap-2 transition">
+                <i class="fas fa-bolt text-yellow-400"></i>
+                <span class="hidden sm:inline" data-i18n="scenariosBtn">Live Scenarios</span>
+            </button>
+
+            <!-- Bilingual Switcher (English / Hinglish) -->
+            <div class="flex items-center bg-navy-950/90 p-1 rounded-xl border border-cyan-500/30">
+                <button id="lang-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-cyan-500 text-navy-950 shadow">
+                    EN
+                </button>
+                <button id="lang-hi" onclick="setLanguage('hi')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+                    हिन्दी / Hinglish
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE CONTAINER -->
+    <div class="flex-1 flex relative overflow-hidden">
+
+        <!-- LEFT CURRICULUM SIDEBAR -->
+        <aside id="sidebar" class="glass-panel w-72 fixed lg:static inset-y-0 left-0 z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col border-r border-cyan-500/20 pt-16 lg:pt-0">
+            <div class="p-4 border-b border-cyan-500/15">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                    <span data-i18n="curriculumTitle">CURRICULUM MODULES</span>
+                    <span id="completed-count" class="text-cyan-400 font-mono">0/15</span>
+                </div>
+                <div class="w-full bg-navy-950 h-2 rounded-full overflow-hidden">
+                    <div id="sidebar-progress-bar" class="bg-gradient-to-r from-cyan-400 to-purple-500 h-full w-0 transition-all duration-500"></div>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav id="module-nav-list" class="flex-1 overflow-y-auto p-3 space-y-1">
+                <!-- Populated dynamically via JS -->
+            </nav>
+        </aside>
+
+        <!-- MOBILE SIDEBAR BACKDROP -->
+        <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden"></div>
+
+        <!-- CENTER + RIGHT INTERACTIVE LAB VIEWPORT -->
+        <main class="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden relative">
+
+            <!-- 3D SIMULATION STAGE (Left/Top Major Area) -->
+            <section class="relative flex-1 min-h-[420px] lg:h-[calc(100vh-64px)] flex flex-col bg-navy-950/60 overflow-hidden">
+                
+                <!-- 3D Canvas Container -->
+                <div id="canvas-wrapper" class="flex-1 w-full h-full">
+                    <canvas id="networld-canvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- 3D Floating Labels Overlay -->
+                <div id="labels-overlay" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+
+                <!-- HOMEPAGE HERO OVERLAY (Shown when on 'home') -->
+                <div id="home-hero-overlay" class="absolute inset-0 flex flex-col justify-between p-6 sm:p-10 pointer-events-none bg-gradient-to-t from-navy-950 via-transparent to-navy-950/60">
+                    <div class="max-w-2xl pointer-events-auto mt-2">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-medium mb-4">
+                            <i class="fas fa-cube"></i>
+                            <span data-i18n="heroBadge">Interactive 3D Virtual Laboratory</span>
+                        </div>
+                        <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight text-glow-blue" data-i18n="heroTitle">
+                            ENTER THE WORLD OF COMPUTER NETWORKING
+                        </h2>
+                        <p class="mt-3 text-base sm:text-xl text-cyan-200/90 font-medium" data-i18n="heroSubtitle">
+                            Don't Just Learn Networking. See How It Actually Works.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4 pointer-events-auto mb-2">
+                        <button onclick="navigateTo('mod1')" class="btn-cyber px-7 py-4 rounded-2xl font-bold text-white text-sm sm:text-base flex items-center gap-3">
+                            <i class="fas fa-rocket"></i>
+                            <span data-i18n="enterLabBtn">ENTER NETWORKING LAB</span>
+                        </button>
+                        <button onclick="openScenarioModal()" class="glass-panel hover:bg-navy-800/90 px-6 py-4 rounded-2xl font-semibold text-cyan-300 text-sm sm:text-base flex items-center gap-2 transition">
+                            <i class="fas fa-play-circle"></i>
+                            <span data-i18n="watchScenariosBtn">Real-Life Scenarios</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TOP-LEFT 3D SCENE HUD HEADER (Shown inside modules) -->
+                <div id="scene-hud-top" class="hidden absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                    <div class="glass-panel px-4 py-2 rounded-xl pointer-events-auto flex items-center gap-3">
+                        <span id="hud-module-badge" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-xs font-bold">MOD 01</span>
+                        <div>
+                            <h3 id="hud-scene-title" class="text-sm sm:text-base font-bold text-white">Network Fundamentals</h3>
+                            <p id="hud-scene-hint" class="text-[11px] text-cyan-300/80">Drag to rotate • Scroll to zoom • Click nodes to inspect</p>
+                        </div>
+                    </div>
+
+                    <!-- Sub-topic / Mode Switcher Pills inside 3D Scene -->
+                    <div id="scene-subcontrols" class="glass-panel p-1.5 rounded-xl pointer-events-auto flex flex-wrap gap-1">
+                        <!-- Dynamically populated buttons for specific module interactions -->
+                    </div>
+                </div>
+
+                <!-- LIVE PACKET INSPECTOR / EVENT LOG BAR -->
+                <div id="packet-ticker" class="hidden absolute bottom-20 left-4 right-4 sm:right-auto sm:max-w-md glass-panel px-4 py-2.5 rounded-xl border-l-4 border-cyan-400 pointer-events-none">
+                    <div class="flex items-center gap-2 text-xs font-mono text-cyan-300">
+                        <i class="fas fa-satellite-dish animate-pulse"></i>
+                        <span id="packet-ticker-text">Transmitting Ethernet Frame [SRC: PC-1 -> DST: Server]...</span>
+                    </div>
+                </div>
+
+                <!-- BOTTOM 3D SIMULATION ENGINE CONTROLS -->
+                <div id="engine-controls" class="glass-panel mx-4 mb-4 p-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 z-20">
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-play-pause" onclick="togglePlayPause()" class="px-3.5 py-2 rounded-xl bg-cyan-500 text-navy-950 font-bold text-xs flex items-center gap-1.5 hover:bg-cyan-400 transition">
+                            <i id="play-pause-icon" class="fas fa-pause"></i>
+                            <span id="play-pause-label" data-i18n="pauseBtn">Pause</span>
+                        </button>
+                        <button onclick="replaySimulation()" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition" title="Replay">
+                            <i class="fas fa-redo"></i>
+                            <span class="hidden sm:inline" data-i18n="replayBtn">Replay</span>
+                        </button>
+                        <button id="btn-slow-mo" onclick="toggleSlowMotion()" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span data-i18n="slowMoBtn">Slow-Mo</span>
+                        </button>
+                        <button onclick="stepSimulation()" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition">
+                            <i class="fas fa-step-forward"></i>
+                            <span class="hidden sm:inline" data-i18n="stepBtn">Step</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="resetCamera()" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-cyan-300 text-xs font-medium flex items-center gap-1.5 transition">
+                            <i class="fas fa-compress-arrows-alt"></i>
+                            <span data-i18n="resetCamBtn">Reset View</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT EDUCATIONAL LEARNING DECK (Visible when inside a module) -->
+            <aside id="learning-panel" class="hidden w-full lg:w-[440px] xl:w-[480px] glass-panel border-l border-cyan-500/20 lg:h-[calc(100vh-64px)] flex flex-col z-20">
+                <!-- Module Header & Topic Tabs -->
+                <div class="p-5 border-b border-cyan-500/20 bg-navy-900/50">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="panel-level-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            Beginner Level
+                        </span>
+                        <button id="btn-mark-complete" onclick="toggleModuleComplete()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-navy-800 hover:bg-emerald-600/30 text-slate-300 hover:text-emerald-300 border border-slate-700 transition flex items-center gap-1.5">
+                            <i class="far fa-check-circle"></i>
+                            <span data-i18n="markComplete">Mark Completed</span>
+                        </button>
+                    </div>
+                    <h2 id="panel-module-title" class="text-xl font-extrabold text-white">Module Title</h2>
+                    
+                    <!-- Sub-topics selector pills -->
+                    <div id="topic-pills" class="mt-3 flex gap-1.5 overflow-x-auto pb-1">
+                        <!-- Dynamically generated topic buttons -->
+                    </div>
+                </div>
+
+                <!-- Structured 7-Step Visual Learning Content -->
+                <div id="lesson-scroll-area" class="flex-1 overflow-y-auto p-5 space-y-4">
+                    <!-- Interactive Clicked Object Inspector Card (Appears when user clicks a 3D mesh) -->
+                    <div id="object-inspector-card" class="hidden p-4 rounded-2xl bg-gradient-to-r from-cyan-950/90 to-purple-950/90 border border-cyan-400/50 shadow-lg">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                                <i class="fas fa-crosshairs"></i> <span data-i18n="selectedComponent">3D Component Inspected</span>
+                            </span>
+                            <button onclick="closeInspector()" class="text-slate-400 hover:text-white text-xs"><i class="fas fa-times"></i></button>
+                        </div>
+                        <h4 id="inspector-title" class="text-base font-bold text-white">Router</h4>
+                        <p id="inspector-desc" class="text-xs text-slate-200 mt-1 leading-relaxed">Forwards data packets between computer networks.</p>
+                    </div>
+
+                    <!-- Interactive Subnetting Calculator Widget (Shown specifically in Module 8) -->
+                    <div id="subnet-lab-widget" class="hidden p-4 rounded-2xl bg-navy-900/90 border border-purple-500/40 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-sm font-bold text-purple-300"><i class="fas fa-calculator mr-1.5"></i> Interactive CIDR & Binary Visualizer</h4>
+                            <span id="cidr-badge" class="font-mono text-xs bg-purple-500/20 text-purple-200 px-2 py-0.5 rounded">/24</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Prefix Length (CIDR): <span id="cidr-val-display" class="text-cyan-400 font-mono font-bold">/24</span></label>
+                            <input id="cidr-slider" type="range" min="8" max="30" value="24" oninput="updateSubnetLab(this.value)" class="w-full accent-cyan-400 cursor-pointer">
+                        </div>
+                        <div id="binary-bits-display" class="font-mono text-[11px] bg-navy-950 p-2.5 rounded-xl border border-cyan-500/20 break-all leading-relaxed">
+                            <!-- Colored Network vs Host bits -->
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div class="bg-navy-950/80 p-2 rounded-lg">
+                                <span class="text-slate-400 block text-[10px]">Subnet Mask</span>
+                                <span id="subnet-mask-out" class="font-mono text-cyan-300 font-semibold">255.255.255.0</span>
+                            </div>
+                            <div class="bg-navy-950/80 p-2 rounded-lg">
+                                <span class="text-slate-400 block text-[10px]">Usable Hosts</span>
+                                <span id="usable-hosts-out" class="font-mono text-emerald-400 font-semibold">254</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7-Step Pedagogical Cards -->
+                    <div id="lesson-cards-container" class="space-y-3.5">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+
+                <!-- Bottom Next/Prev Module Navigation -->
+                <div class="p-4 border-t border-cyan-500/20 bg-navy-950/80 flex items-center justify-between">
+                    <button id="btn-prev-mod" onclick="navigateRelative(-1)" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-xs font-semibold text-slate-300 flex items-center gap-2 transition">
+                        <i class="fas fa-arrow-left"></i>
+                        <span data-i18n="prevBtn">Previous</span>
+                    </button>
+                    <button id="btn-next-mod" onclick="navigateRelative(1)" class="btn-cyber px-5 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-2">
+                        <span data-i18n="nextBtn">Next Module</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- REAL-LIFE SCENARIOS MODAL -->
+    <div id="scenario-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-panel max-w-2xl w-full rounded-3xl p-6 border border-cyan-400/40 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-cyan-500/20">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-400/40 flex items-center justify-center text-purple-300">
+                        <i class="fas fa-film text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white" data-i18n="scenarioModalTitle">Real-Life Networking Scenarios</h3>
+                        <p class="text-xs text-slate-400" data-i18n="scenarioModalSub">Launch an interactive 3D simulation of everyday network events</p>
+                    </div>
+                </div>
+                <button onclick="closeScenarioModal()" class="w-8 h-8 rounded-full bg-navy-800 hover:bg-rose-500/30 text-slate-300 hover:text-white flex items-center justify-center transition">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+                <button onclick="launchScenario('message')" class="glass-panel-hover text-left p-4 rounded-2xl bg-navy-900/70 border border-cyan-500/20 transition group">
+                    <div class="flex items-center gap-2.5 text-cyan-400 font-bold text-sm mb-1">
+                        <i class="fas fa-paper-plane group-hover:translate-x-1 transition-transform"></i>
+                        <span data-i18n="scen1Title">1. Sending a Message</span>
+                    </div>
+                    <p class="text-xs text-slate-400" data-i18n="scen1Desc">Watch a chat message get encapsulated, switched, routed, and delivered.</p>
+                </button>
+
+                <button onclick="launchScenario('website')" class="glass-panel-hover text-left p-4 rounded-2xl bg-navy-900/70 border border-cyan-500/20 transition group">
+                    <div class="flex items-center gap-2.5 text-emerald-400 font-bold text-sm mb-1">
+                        <i class="fas fa-globe group-hover:rotate-12 transition-transform"></i>
+                        <span data-i18n="scen2Title">2. Opening a Website</span>
+                    </div>
+                    <p class="text-xs text-slate-400" data-i18n="scen2Desc">Trace DNS lookup, TCP handshake, HTTPS request, and web server response.</p>
+                </button>
+
+                <button onclick="launchScenario('wifi')" class="glass-panel-hover text-left p-4 rounded-2xl bg-navy-900/70 border border-cyan-500/20 transition group">
+                    <div class="flex items-center gap-2.5 text-purple-400 font-bold text-sm mb-1">
+                        <i class="fas fa-wifi"></i>
+                        <span data-i18n="scen3Title">3. Connecting to Wi-Fi</span>
+                    </div>
+                    <p class="text-xs text-slate-400" data-i18n="scen3Desc">See radio beacons, SSID discovery, WPA authentication, and DHCP IP lease.</p>
+                </button>
+
+                <button onclick="launchScenario('failure')" class="glass-panel-hover text-left p-4 rounded-2xl bg-navy-900/70 border border-cyan-500/20 transition group">
+                    <div class="flex items-center gap-2.5 text-rose-400 font-bold text-sm mb-1">
+                        <i class="fas fa-unlink"></i>
+                        <span data-i18n="scen4Title">4. Network Failure & Reroute</span>
+                    </div>
+                    <p class="text-xs text-slate-400" data-i18n="scen4Desc">Simulate a cut fiber link and watch dynamic routing find a backup path.</p>
+                </button>
+
+                <button onclick="launchScenario('transfer')" class="glass-panel-hover text-left p-4 rounded-2xl bg-navy-900/70 border border-cyan-500/20 transition group sm:col-span-2">
+                    <div class="flex items-center gap-2.5 text-amber-400 font-bold text-sm mb-1">
+                        <i class="fas fa-boxes"></i>
+                        <span data-i18n="scen5Title">5. Large File Packetization & Reassembly</span>
+                    </div>
+                    <p class="text-xs text-slate-400" data-i18n="scen5Desc">See a large video file split into numbered TCP segments, travel across paths, and reassemble in order.</p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * NETWORLD 3D – BILINGUAL CURRICULUM & INTERACTIVE 3D ENGINE
+         * ============================================================================
+         */
+
+        let currentLang = 'en';
+        let currentView = 'home';
+        let currentTopicIndex = 0;
+        let completedModules = new Set();
+
+        // UI Translations Dictionary
+        const UI_STRINGS = {
+            en: {
+                navSubtitle: "Virtual Networking Lab",
+                webglActive: "WebGL 3D Engine Ready",
+                progressLabel: "Lab Mastery:",
+                scenariosBtn: "Live Scenarios",
+                curriculumTitle: "CURRICULUM MODULES",
+                heroBadge: "Interactive 3D Virtual Laboratory",
+                heroTitle: "ENTER THE WORLD OF COMPUTER NETWORKING",
+                heroSubtitle: "Don't Just Learn Networking. See How It Actually Works.",
+                enterLabBtn: "ENTER NETWORKING LAB",
+                watchScenariosBtn: "Real-Life Scenarios",
+                pauseBtn: "Pause",
+                playBtn: "Play",
+                replayBtn: "Replay",
+                slowMoBtn: "Slow-Mo",
+                stepBtn: "Step",
+                resetCamBtn: "Reset View",
+                markComplete: "Mark Completed",
+                completedBadge: "Completed",
+                selectedComponent: "3D Component Inspected",
+                prevBtn: "Previous",
+                nextBtn: "Next Module",
+                scenarioModalTitle: "Real-Life Networking Scenarios",
+                scenarioModalSub: "Launch an interactive 3D simulation of everyday network events",
+                scen1Title: "1. Sending a Message",
+                scen1Desc: "Watch a chat message get encapsulated, switched, routed, and delivered.",
+                scen2Title: "2. Opening a Website",
+                scen2Desc: "Trace DNS lookup, TCP handshake, HTTPS request, and web server response.",
+                scen3Title: "3. Connecting to Wi-Fi",
+                scen3Desc: "See radio beacons, SSID discovery, WPA authentication, and DHCP IP lease.",
+                scen4Title: "4. Network Failure & Reroute",
+                scen4Desc: "Simulate a cut fiber link and watch dynamic routing find a backup path.",
+                scen5Title: "5. Large File Packetization & Reassembly",
+                scen5Desc: "See a large video file split into numbered TCP segments and reassemble in order.",
+                step1: "1. What is it?",
+                step2: "2. Why do we need it?",
+                step3: "3. How does it work?",
+                step4: "4. What you see in 3D",
+                step5: "5. Real-Life Example",
+                step6: "6. Interactive Exploration",
+                step7: "7. Quick Concept Review"
+            },
+            hi: {
+                navSubtitle: "वर्चुअल नेटवर्किंग लैब",
+                webglActive: "WebGL 3D इंजन तैयार है",
+                progressLabel: "लैब प्रोग्रेस:",
+                scenariosBtn: "लाइव सिनेरियो",
+                curriculumTitle: "कोर्स मॉड्यूल (15)",
+                heroBadge: "इंटरैक्टिव 3D वर्चुअल लैबोरेटरी",
+                heroTitle: "ENTER THE WORLD OF COMPUTER NETWORKING",
+                heroSubtitle: "सिर्फ रटें नहीं—3D में देखें कि कंप्यूटर नेटवर्क असल में कैसे काम करता है।",
+                enterLabBtn: "ENTER NETWORKING LAB",
+                watchScenariosBtn: "रियल-लाइफ सिनेरियो देखें",
+                pauseBtn: "रोकें (Pause)",
+                playBtn: "चलाएं (Play)",
+                replayBtn: "फिर से देखें",
+                slowMoBtn: "स्लो-मोशन",
+                stepBtn: "एक कदम",
+                resetCamBtn: "कैमरा रीसेट",
+                markComplete: "पूरा हुआ (Complete)",
+                completedBadge: "सीख लिया गया ✓",
+                selectedComponent: "3D डिवाइस की जानकारी",
+                prevBtn: "पिछला मॉड्यूल",
+                nextBtn: "अगला मॉड्यूल",
+                scenarioModalTitle: "रियल-लाइफ नेटवर्किंग सिनेरियो",
+                scenarioModalSub: "रोज़मर्रा की इंटरनेट घटनाओं को 3D एनिमेशन में लाइव देखें",
+                scen1Title: "1. मैसेज भेजना (Sending a Message)",
+                scen1Desc: "देखें कि आपका WhatsApp/चैट मैसेज पैकेट बनकर दूसरे कंप्यूटर तक कैसे पहुँचता है।",
+                scen2Title: "2. वेबसाइट खोलना (Opening a Website)",
+                scen2Desc: "ब्राउज़र में URL डालते ही DNS, HTTPS और सर्वर रिस्पॉन्स कैसे काम करते हैं।",
+                scen3Title: "3. Wi-Fi से कनेक्ट होना",
+                scen3Desc: "लैपटॉप कैसे Wi-Fi सिग्नल ढूंढता है, पासवर्ड चेक करता है और IP लेता है।",
+                scen4Title: "4. नेटवर्क फेलियर और बैकअप रूट",
+                scen4Desc: "केबल कटने पर राउटर तुरंत दूसरा रास्ता कैसे खोजता है।",
+                scen5Title: "5. बड़ी फ़ाइल का पैकेट्स में टूटना",
+                scen5Desc: "बड़ी वीडियो फ़ाइल छोटे पैकेट्स में बंटकर सही क्रम में दोबारा कैसे जुड़ती है।",
+                step1: "1. यह क्या है? (What is it?)",
+                step2: "2. इसकी ज़रूरत क्यों है? (Why?)",
+                step3: "3. यह कैसे काम करता है? (How?)",
+                step4: "4. 3D एनिमेशन में क्या हो रहा है?",
+                step5: "5. असल ज़िंदगी का उदाहरण (Real-Life)",
+                step6: "6. खुद ट्राई करें (Interactive Tip)",
+                step7: "7. मुख्य रिवीजन पॉइंट (Summary)"
+            }
+        };
+
+        // Complete 15-Module Bilingual Curriculum
+        const MODULES = [
+            {
+                id: 'mod1',
+                num: '01',
+                icon: 'fa-network-wired',
+                level: { en: 'Beginner', hi: 'शुरुआती (Beginner)' },
+                title: { en: 'Networking Fundamentals', hi: 'नेटवर्किंग की बुनियादी बातें' },
+                sceneType: 'fundamentals',
+                subControls: [
+                    { id: 'lan', label: { en: 'LAN Office', hi: 'LAN नेटवर्क' } },
+                    { id: 'wan', label: { en: 'PAN / MAN / WAN', hi: 'PAN / MAN / WAN' } },
+                    { id: 'p2p', label: { en: 'Client-Server vs P2P', hi: 'Client-Server vs P2P' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Network Basics & Types', hi: 'नेटवर्क और प्रकार (PAN/LAN/WAN)' },
+                        content: {
+                            en: {
+                                what: "A computer network is two or more devices connected via cables or wireless signals to share data, files, and resources.",
+                                why: "Without networks, we would have to carry USB drives physically to share every photo, email, or webpage.",
+                                how: "Devices use Network Interface Cards (NICs) to send binary data (1s and 0s) as electrical pulses, light, or radio waves.",
+                                anim: "Watch client PCs connect through a central Switch and Router to reach a cloud Server via glowing data packets.",
+                                example: "Your home Wi-Fi connecting your phone, laptop, and smart TV to the Internet is a Local Area Network (LAN).",
+                                explore: "Switch between 'LAN Office', 'PAN / MAN / WAN', and 'Client-Server vs P2P' buttons at the top of the 3D viewport!",
+                                review: "PAN = Personal (Bluetooth) • LAN = Building • MAN = City • WAN = Global Internet."
+                            },
+                            hi: {
+                                what: "जब दो या दो से ज़्यादा कंप्यूटर या मोबाइल आपस में केबल या Wi-Fi से जुड़कर डेटा और फ़ाइलें शेयर करते हैं, तो उसे Computer Network कहते हैं।",
+                                why: "नेटवर्क के बिना हमें हर फोटो या फ़ाइल भेजने के लिए पेन-ड्राइव लेकर खुद जाना पड़ता। इंटरनेट भी इसी से चलता है।",
+                                how: "हर डिवाइस अपने Network Card (NIC) के ज़रिए डेटा को बिजली के सिग्नल, लाइट या रेडियो तरंगों (packets) में बदलकर भेजता है।",
+                                anim: "3D स्क्रीन में देखें कि कैसे कंप्यूटर एक Switch और Router के ज़रिए मुख्य Server से डेटा पैकेट्स का आदान-प्रदान कर रहे हैं।",
+                                example: "आपके घर का Wi-Fi जिससे फोन, लैपटॉप और टीवी जुड़े हैं, वह एक LAN (Local Area Network) है।",
+                                explore: "ऊपर दिए गए 'LAN Office', 'PAN / MAN / WAN' और 'Client-Server vs P2P' बटन दबाकर 3D मॉडल बदलें!",
+                                review: "PAN = पर्सनल (ब्लूटूथ) • LAN = एक बिल्डिंग • MAN = पूरा शहर • WAN = पूरी दुनिया (इंटरनेट)।"
+                            }
+                        }
+                    },
+                    {
+                        name: { en: 'Internet, Intranet & Extranet', hi: 'Internet vs Intranet vs Extranet' },
+                        content: {
+                            en: {
+                                what: "Internet is a public global network; Intranet is a private company network; Extranet gives controlled access to trusted partners.",
+                                why: "Organizations need public websites for everyone, private portals for employees, and shared portals for suppliers.",
+                                how: "Firewalls and authentication rules separate private internal servers from public Internet traffic.",
+                                anim: "Notice how internal workstations communicate freely with the local server while the Router guards external WAN traffic.",
+                                example: "A bank's internal employee portal is an Intranet; its public website is on the Internet.",
+                                explore: "Click any 3D computer or server node in the scene to inspect its network role.",
+                                review: "Internet = Public • Intranet = Private Employees Only • Extranet = Private + Authorized Partners."
+                            },
+                            hi: {
+                                what: "Internet पूरी दुनिया का पब्लिक नेटवर्क है, Intranet किसी कंपनी का प्राइवेट नेटवर्क है, और Extranet बाहरी पार्टनर्स को सीमित एक्सेस देता है।",
+                                why: "कंपनियों को अपने गुप्त डेटा को सुरक्षित रखने के लिए पब्लिक और प्राइवेट नेटवर्क को अलग रखना ज़रूरी होता है।",
+                                how: "Firewall और पासवर्ड सुरक्षा तय करते हैं कि कौन बाहरी व्यक्ति अंदर के सर्वर तक जा सकता है और कौन नहीं।",
+                                anim: "3D मॉडल में देखें कि लोकल कंप्यूटर सीधे अंदरूनी सर्वर से जुड़े हैं, जबकि बाहरी दुनिया के बीच Router पहरा दे रहा है।",
+                                example: "बैंक के कर्मचारियों का अंदरूनी पोर्टल Intranet है, जबकि आम ग्राहकों की वेबसाइट Internet पर है।",
+                                explore: "किसी भी 3D कंप्यूटर या सर्वर पर क्लिक करके उसकी डिटेल देखें।",
+                                review: "Internet = सबके लिए • Intranet = सिर्फ कंपनी के लिए • Extranet = कंपनी + चुनिंदा पार्टनर्स।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod2',
+                num: '02',
+                icon: 'fa-server',
+                level: { en: 'Beginner', hi: 'शुरुआती (Beginner)' },
+                title: { en: 'Networking Devices', hi: 'नेटवर्किंग डिवाइसेस (Hardware)' },
+                sceneType: 'devices',
+                subControls: [
+                    { id: 'switch', label: { en: 'Switch', hi: 'Switch' } },
+                    { id: 'router', label: { en: 'Router', hi: 'Router' } },
+                    { id: 'hub', label: { en: 'Hub vs Repeater', hi: 'Hub और Repeater' } },
+                    { id: 'wap', label: { en: 'Modem & Wi-Fi AP', hi: 'Modem और Wi-Fi AP' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Hub, Switch, Router & More', hi: 'Hub, Switch, Router, Modem, AP' },
+                        content: {
+                            en: {
+                                what: "Specialized hardware devices—NIC, Repeater, Hub, Bridge, Switch, Router, Modem, and Wireless Access Point—connect and direct traffic.",
+                                why: "Each device solves a specific problem: boosting weak signals, connecting local ports, or routing across global networks.",
+                                how: "A Hub broadcasts to everyone; a Switch sends only to the target MAC port; a Router directs packets between different IP networks.",
+                                anim: "Inspect the 3D hardware chassis up close! Watch how incoming packets are processed and forwarded through illuminated ports.",
+                                example: "Your home Wi-Fi box combines a Modem, Router, Switch, and Wireless Access Point in one unit.",
+                                explore: "Click the device selector buttons above (Switch, Router, Hub, Modem & Wi-Fi AP) to swap 3D hardware models!",
+                                review: "Hub = Broadcasts blindly • Switch = Smart MAC forwarding • Router = Connects different IP networks."
+                            },
+                            hi: {
+                                what: "NIC, Repeater, Hub, Bridge, Switch, Router, Modem और Access Point वे हार्डवेयर मशीनें हैं जो नेटवर्क को चलाती हैं।",
+                                why: "हर डिवाइस का अलग काम है—जैसे कमज़ोर सिग्नल को तेज़ करना, लोकल कंप्यूटर जोड़ना, या इंटरनेट से जोड़ना।",
+                                how: "Hub डेटा सबको भेज देता है, Switch सिर्फ सही कंप्यूटर को भेजता है, और Router दो अलग-अलग नेटवर्कों को जोड़ता है।",
+                                anim: "3D हार्डवेयर मॉडल को घुमाकर देखें कि कैसे डेटा पोर्ट्स के अंदर आता है और प्रोसेस होकर बाहर निकलता है।",
+                                example: "आपके घर लगा Wi-Fi बॉक्स असल में Modem, Router, Switch और Access Point चारों का काम एक साथ करता है।",
+                                explore: "ऊपर दिए गए बटन (Switch, Router, Hub, Modem & Wi-Fi AP) दबाकर हर मशीन को 3D में देखें!",
+                                review: "Hub = सबको भेजता है • Switch = सिर्फ सही पोर्ट पर भेजता है • Router = इंटरनेट और अलग नेटवर्क जोड़ता है।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod3',
+                num: '03',
+                icon: 'fa-project-diagram',
+                level: { en: 'Beginner', hi: 'शुरुआती (Beginner)' },
+                title: { en: 'Network Topologies', hi: 'नेटवर्क टोपोलॉजी (Layouts)' },
+                sceneType: 'topologies',
+                subControls: [
+                    { id: 'star', label: { en: 'Star', hi: 'Star' } },
+                    { id: 'bus', label: { en: 'Bus', hi: 'Bus' } },
+                    { id: 'ring', label: { en: 'Ring', hi: 'Ring' } },
+                    { id: 'mesh', label: { en: 'Mesh', hi: 'Mesh' } },
+                    { id: 'tree', label: { en: 'Tree / Hybrid', hi: 'Tree / Hybrid' } },
+                    { id: 'fail', label: { en: 'Simulate Link Cut!', hi: 'केबल काट कर देखें!' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Bus, Star, Ring, Mesh & Tree', hi: 'Bus, Star, Ring, Mesh और Tree' },
+                        content: {
+                            en: {
+                                what: "Network topology is the physical or logical arrangement of computers and cables in a network.",
+                                why: "The layout determines cost, speed, scalability, and whether one broken cable crashes the entire network.",
+                                how: "Star connects all nodes to a central Switch; Bus uses one backbone cable; Ring passes tokens in a circle; Mesh connects every node directly.",
+                                anim: "Switch between Star, Bus, Ring, Mesh, and Tree in 3D, then press 'Simulate Link Cut!' to see fault tolerance in action.",
+                                example: "Modern offices use Star topology; the core Internet backbone uses Mesh topology for maximum reliability.",
+                                explore: "Click 'Simulate Link Cut!' in Mesh vs Bus or Ring to see why Mesh survives cable failures!",
+                                review: "Star = Easy to manage • Mesh = Highest reliability (no single point of failure)."
+                            },
+                            hi: {
+                                what: "कंप्यूटरों और केबलों को आपस में जोड़ने के डिज़ाइन या नक्शे को Network Topology कहते हैं।",
+                                why: "सही डिज़ाइन चुनने से खर्च कम होता है, स्पीड बढ़ती है और एक केबल कटने पर पूरा नेटवर्क बंद नहीं होता।",
+                                how: "Star में सब एक बीच के Switch से जुड़ते हैं; Bus में एक मुख्य केबल होती है; Ring में गोलाकार; और Mesh में हर कंप्यूटर सबसे जुड़ा होता है।",
+                                anim: "3D में Star, Bus, Ring, Mesh और Tree देखें, और 'केबल काट कर देखें!' बटन दबाकर असर देखें।",
+                                example: "आजकल के ऑफिस में Star टोपोलॉजी चलती है, जबकि इंटरनेट की मुख्य रीढ़ Mesh टोपोलॉजी पर बनी है।",
+                                explore: "Mesh और Bus दोनों में 'केबल काट कर देखें!' दबाएं और फर्क महसूस करें!",
+                                review: "Star = सबसे आसान और लोकप्रिय • Mesh = सबसे मज़बूत (एक केबल कटने पर भी नहीं रुकता)।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod4',
+                num: '04',
+                icon: 'fa-layer-group',
+                level: { en: 'Intermediate', hi: 'मध्यम (Intermediate)' },
+                title: { en: 'OSI 7-Layer Model', hi: 'OSI 7-लेयर मॉडल' },
+                sceneType: 'osi',
+                subControls: [
+                    { id: 'encap', label: { en: 'Encapsulation Flow', hi: 'Encapsulation देखें' } },
+                    { id: 'explode', label: { en: 'Expand 7 Layers', hi: '7 लेयर्स फैलाएं' } }
+                ],
+                topics: [
+                    {
+                        name: { en: '7 Layers & Encapsulation', hi: '7 लेयर्स और डेटा पैकिंग' },
+                        content: {
+                            en: {
+                                what: "The OSI (Open Systems Interconnection) model divides network communication into 7 standardized layers from Physical (1) to Application (7).",
+                                why: "It lets hardware and software from different companies (Apple, Cisco, Windows) work together seamlessly.",
+                                how: "Sending data wraps headers down from Layer 7 to Layer 1 (Encapsulation); receiving unwraps them from Layer 1 up to Layer 7 (Decapsulation).",
+                                anim: "Click ANY of the 7 glowing 3D slabs to inspect its exact role, protocols, and watch encapsulation travel across the wire!",
+                                example: "Layer 7 (HTTP) creates your web request -> Layer 4 (TCP) adds port numbers -> Layer 3 (IP) adds IP addresses -> Layer 2 (MAC) adds hardware frame -> Layer 1 sends bits.",
+                                explore: "Click each of the 7 colored 3D layers directly in the canvas to inspect its protocols and responsibilities!",
+                                review: "Please Do Not Throw Sausage Pizza Away: Physical, Data Link, Network, Transport, Session, Presentation, Application."
+                            },
+                            hi: {
+                                what: "OSI मॉडल नेटवर्किंग को 7 आसान हिस्सों (Layers) में बांटता है—नीचे Physical (1) से लेकर ऊपर Application (7) तक।",
+                                why: "इसी नियम की वजह से अलग-अलग कंपनियों के फोन, लैपटॉप और राउटर आपस में बिना किसी दिक्कत के बात कर पाते हैं।",
+                                how: "डेटा भेजते समय ऊपर से नीचे हर लेयर अपना पता/हेडर चिपकाती है (Encapsulation), और पहुँचने पर नीचे से ऊपर इन्हें खोला जाता है (Decapsulation)।",
+                                anim: "3D में चमकती हुई किसी भी 7 लेयर पर क्लिक करें और देखें कि डेटा पैक होकर दूसरे कंप्यूटर तक कैसे जाता है!",
+                                example: "जैसे चिट्ठी को लिफ़ाफ़े में डालकर उस पर पिनकोड और पता लिखते हैं, वैसे ही हर लेयर डेटा पर अपनी जानकारी जोड़ती है।",
+                                explore: "3D मॉडल में किसी भी रंग की लेयर पर सीधे क्लिक करके उसके प्रोटोकॉल देखें!",
+                                review: "7 लेयर्स: 7.Application, 6.Presentation, 5.Session, 4.Transport, 3.Network, 2.Data Link, 1.Physical."
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod5',
+                num: '05',
+                icon: 'fa-cubes',
+                level: { en: 'Intermediate', hi: 'मध्यम (Intermediate)' },
+                title: { en: 'TCP/IP Model', hi: 'TCP/IP मॉडल' },
+                sceneType: 'tcpip',
+                subControls: [
+                    { id: 'flow', label: { en: '4-Layer Stack', hi: '4-लेयर स्टैक' } },
+                    { id: 'compare', label: { en: 'Compare vs OSI', hi: 'OSI से तुलना' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'TCP/IP Architecture vs OSI', hi: 'TCP/IP आर्किटेक्चर और OSI तुलना' },
+                        content: {
+                            en: {
+                                what: "The TCP/IP model is the practical 4-layer protocol suite that actually powers the modern Internet.",
+                                why: "While OSI is a theoretical reference model, TCP/IP was built for real-world packet-switched networks.",
+                                how: "It merges OSI's top 3 layers into Application, keeps Transport and Internet (Network), and merges the bottom 2 into Network Access.",
+                                anim: "Observe the 4 glowing TCP/IP tiers side-by-side with the 7 OSI layers to see how they map together.",
+                                example: "Every time you browse a website or stream video, your device runs the TCP/IP stack.",
+                                explore: "Click 'Compare vs OSI' in the 3D scene to visually align the 4 TCP/IP layers with the 7 OSI layers!",
+                                review: "4 Layers: Application • Transport • Internet • Network Access."
+                            },
+                            hi: {
+                                what: "TCP/IP मॉडल वह असली 4-लेयर सिस्टम है जिस पर आज का पूरा इंटरनेट चलता है।",
+                                why: "OSI मॉडल समझने के लिए बनाया गया था, जबकि TCP/IP असल दुनिया में तेज़ और भरोसेमंद डेटा भेजने के लिए बना है।",
+                                how: "यह OSI की ऊपर की 3 लेयर्स को मिलाकर 'Application' बनाता है, और नीचे की 2 को मिलाकर 'Network Access' बनाता है।",
+                                anim: "3D में 4 TCP/IP लेयर्स और उनके बगल में 7 OSI लेयर्स का मिलान (Mapping) देखें।",
+                                example: "जब भी आप YouTube चलाते हैं या कोई वेबसाइट खोलते हैं, आपका फोन इसी TCP/IP मॉडल का उपयोग करता है।",
+                                explore: "'OSI से तुलना' बटन दबाकर देखें कि कौन-सी लेयर किसके बराबर है!",
+                                review: "4 लेयर्स: 1.Network Access • 2.Internet • 3.Transport • 4.Application."
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod6',
+                num: '06',
+                icon: 'fa-exchange-alt',
+                level: { en: 'Intermediate', hi: 'मध्यम (Intermediate)' },
+                title: { en: 'Networking Protocols', hi: 'नेटवर्किंग प्रोटोकॉल्स' },
+                sceneType: 'protocols',
+                subControls: [
+                    { id: 'tcp', label: { en: 'TCP (3-Way Handshake)', hi: 'TCP (पक्का कनेक्शन)' } },
+                    { id: 'udp', label: { en: 'UDP (Fast Stream)', hi: 'UDP (तेज़ स्ट्रीम)' } },
+                    { id: 'https', label: { en: 'HTTP / HTTPS', hi: 'HTTP / HTTPS' } },
+                    { id: 'dns_dhcp', label: { en: 'DNS & DHCP', hi: 'DNS और DHCP' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'TCP, UDP, HTTP/S, DNS, DHCP, SSH', hi: 'TCP, UDP, HTTP/S, DNS, DHCP, SSH' },
+                        content: {
+                            en: {
+                                what: "Protocols are strict sets of communication rules governing how devices format, transmit, and acknowledge data.",
+                                why: "Different apps need different behaviors: banking needs 100% accuracy (TCP), while live gaming needs zero lag (UDP).",
+                                how: "TCP uses SYN -> SYN-ACK -> ACK handshakes and retransmits lost packets; UDP fires packets continuously without waiting.",
+                                anim: "Switch between TCP's 3-way handshake, UDP's rapid stream, HTTPS encrypted lock, and DNS/DHCP lookups!",
+                                example: "HTTP/HTTPS loads webpages (Port 80/443); DNS translates names to IPs (Port 53); SMTP/IMAP handle email; SSH secures remote login.",
+                                explore: "Toggle between TCP, UDP, HTTP/HTTPS, and DNS & DHCP above to see how packet behavior changes!",
+                                review: "TCP = Reliable & Ordered • UDP = Fast & Lightweight • HTTPS = Encrypted Web."
+                            },
+                            hi: {
+                                what: "प्रोटोकॉल वे नियम हैं जो तय करते हैं कि दो कंप्यूटर आपस में किस भाषा और तरीके से बात करेंगे।",
+                                why: "हर काम की ज़रूरत अलग है: बैंक पेमेंट में एक भी अक्षर गलत नहीं होना चाहिए (TCP), जबकि लाइव गेमिंग में बिना रुके स्पीड चाहिए (UDP)।",
+                                how: "TCP पहले 'SYN -> SYN-ACK -> ACK' हैंडशेक करके पक्का कनेक्शन बनाता है; UDP बिना इंतज़ार किए लगातार तेज़ी से पैकेट भेजता है।",
+                                anim: "3D में TCP का 3-Way Handshake, UDP की तेज़ रफ़्तार, और HTTPS का सुरक्षित ताला (Encryption) देखें!",
+                                example: "वेबसाइट के लिए HTTP/HTTPS, नाम से IP ढूंढने के लिए DNS, ईमेल के लिए SMTP/IMAP और रिमोट कंट्रोल के लिए SSH इस्तेमाल होता है।",
+                                explore: "ऊपर दिए गए प्रोटोकॉल बटन दबाकर हर प्रोटोकॉल के काम करने का अंदाज़ 3D में देखें!",
+                                review: "TCP = पक्का और सुरक्षित • UDP = सुपरफ़ास्ट (वीडियो/गेमिंग) • HTTPS = एन्क्रिप्टेड वेबसाइट।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod7',
+                num: '07',
+                icon: 'fa-id-card',
+                level: { en: 'Intermediate', hi: 'मध्यम (Intermediate)' },
+                title: { en: 'IP Addressing (IPv4 & IPv6)', hi: 'IP एड्रेसिंग (IPv4 और IPv6)' },
+                sceneType: 'ip',
+                subControls: [
+                    { id: 'dhcp_assign', label: { en: 'DHCP Dynamic Lease', hi: 'DHCP ऑटो IP' } },
+                    { id: 'nat', label: { en: 'Private vs Public IP (NAT)', hi: 'Private vs Public IP' } },
+                    { id: 'ipv6', label: { en: 'IPv4 vs IPv6', hi: 'IPv4 vs IPv6' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'IPv4, IPv6, Public, Private & Gateway', hi: 'IPv4, IPv6, Public, Private IP' },
+                        content: {
+                            en: {
+                                what: "An IP (Internet Protocol) address is a unique logical numerical label assigned to every device on a network.",
+                                why: "Just like postal mail needs your home address, routers need a destination IP address to deliver packets across the world.",
+                                how: "IPv4 uses 32 bits (e.g., 192.168.1.10); IPv6 uses 128 bits (e.g., 2001:db8::1) to support billions of IoT devices.",
+                                anim: "Watch a DHCP server hand out dynamic Private IPs (192.168.1.x) to devices, and see NAT translate them to a Public IP at the gateway!",
+                                example: "Your phone has a Private IP inside your house (192.168.1.5) and shares one Public IP provided by your ISP.",
+                                explore: "Click 'Private vs Public IP (NAT)' to see how your router translates internal addresses to the global Internet!",
+                                review: "IPv4 = 32-bit • IPv6 = 128-bit • Default Gateway = Your router's exit door to other networks."
+                            },
+                            hi: {
+                                what: "IP Address हर कंप्यूटर या मोबाइल का एक अनोखा डिजिटल पता (नंबर) होता है, जिससे नेटवर्क पर उसकी पहचान होती है।",
+                                why: "जैसे डाकिए को चिट्ठी पहुँचाने के लिए घर का पता चाहिए, वैसे ही इंटरनेट पर डेटा पहुँचाने के लिए IP एड्रेस चाहिए।",
+                                how: "IPv4 में 32-बिट नंबर होते हैं (जैसे 192.168.1.10), जबकि IPv6 में 128-बिट नंबर होते हैं ताकि दुनिया के करोड़ों नए डिवाइस जुड़ सकें।",
+                                anim: "3D में देखें कि कैसे DHCP सर्वर हर डिवाइस को नया Private IP देता है और Router उसे Public IP में बदलकर इंटरनेट से जोड़ता है!",
+                                example: "घर के अंदर आपके फोन का पता 192.168.1.5 (Private IP) होता है, लेकिन बाहर इंटरनेट के लिए सबका एक ही Public IP होता है।",
+                                explore: "'Private vs Public IP' बटन दबाकर देखें कि राउटर कैसे NAT के ज़रिए एड्रेस बदलता है!",
+                                review: "IPv4 = 32-बिट • IPv6 = 128-बिट • Default Gateway = बाहर की दुनिया में जाने का दरवाज़ा (Router)।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod8',
+                num: '08',
+                icon: 'fa-th',
+                level: { en: 'Advanced', hi: 'एडवांस (Advanced)' },
+                title: { en: 'Subnetting & CIDR', hi: 'सबनेटिंग (Subnetting)' },
+                sceneType: 'subnetting',
+                subControls: [
+                    { id: 'slash24', label: { en: '/24 (254 Hosts)', hi: '/24 (254 होस्ट)' } },
+                    { id: 'slash26', label: { en: '/26 (4 Subnets)', hi: '/26 (4 सबनेट)' } },
+                    { id: 'slash28', label: { en: '/28 (16 Subnets)', hi: '/28 (16 सबनेट)' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Binary, Subnet Mask & CIDR', hi: 'बाइनरी, Subnet Mask और CIDR' },
+                        content: {
+                            en: {
+                                what: "Subnetting divides one large IP network into smaller, isolated, and efficient sub-networks.",
+                                why: "It reduces broadcast congestion, improves security between departments, and prevents wasting IP addresses.",
+                                how: "A Subnet Mask (like 255.255.255.0 or /24) splits the 32-bit IP into Network Bits (1s) and Host Bits (0s). Usable hosts = 2^h - 2.",
+                                anim: "Watch the 3D network cluster dynamically split into isolated department subnets as you adjust the CIDR prefix!",
+                                example: "A university splits one network into separate subnets for Students, Faculty, Admin, and Wi-Fi Guests.",
+                                explore: "Use the interactive CIDR Slider right below in this panel (or the 3D buttons) to watch Network vs Host bits change live!",
+                                review: "First IP = Network Address • Last IP = Broadcast Address • Middle IPs = Usable Hosts."
+                            },
+                            hi: {
+                                what: "एक बड़े नेटवर्क को छोटे-छोटे सुरक्षित हिस्सों (Sub-networks) में बांटने की तकनीक को Subnetting कहते हैं।",
+                                why: "इससे नेटवर्क पर फालतू ट्रैफिक (Broadcast) कम होता है, सुरक्षा बढ़ती है और IP एड्रेस बर्बाद नहीं होते।",
+                                how: "Subnet Mask (जैसे /24 या 255.255.255.0) यह बताता है कि IP के कितने बिट्स नेटवर्क के हैं और कितने कंप्यूटर (Host) के।",
+                                anim: "3D में देखें कि कैसे CIDR बदलते ही एक बड़ा नेटवर्क छोटे-छोटे रंगीन सबनेट ग्रुप्स में बंट जाता है!",
+                                example: "एक कॉलेज अपने नेटवर्क को Students, Teachers और Office के लिए अलग-अलग सबनेट में बांट देता है।",
+                                explore: "नीचे दिए गए CIDR स्लाइडर को खिसकाएं और देखें कि बाइनरी बिट्स और होस्ट की संख्या कैसे बदलती है!",
+                                review: "पहला IP = Network ID • आखिरी IP = Broadcast ID • बीच के IP = काम के Host एड्रेस।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod9',
+                num: '09',
+                icon: 'fa-fingerprint',
+                level: { en: 'Intermediate', hi: 'मध्यम (Intermediate)' },
+                title: { en: 'MAC Address & ARP', hi: 'MAC एड्रेस और ARP' },
+                sceneType: 'arp',
+                subControls: [
+                    { id: 'arp_run', label: { en: 'Trigger ARP Broadcast', hi: 'ARP रिक्वेस्ट भेजें' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Physical MAC & ARP Resolution', hi: 'MAC एड्रेस और ARP कैसे काम करता है' },
+                        content: {
+                            en: {
+                                what: "A MAC (Media Access Control) address is a permanent 48-bit hardware ID burned into every NIC; ARP finds a device's MAC from its IP.",
+                                why: "Switches inside a local network deliver frames using MAC addresses, not IP addresses.",
+                                how: "PC-A shouts an ARP Request broadcast ('Who has 192.168.1.20?'); PC-B responds with a unicast ARP Reply containing its MAC address.",
+                                anim: "Watch PC-A send a glowing cyan broadcast wave to all nodes, and see PC-B reply directly with its physical MAC address!",
+                                example: "IP address is like your current hotel room number (changes); MAC address is like your passport number (permanent).",
+                                explore: "Click 'Trigger ARP Broadcast' to replay the exact moment an unknown IP is resolved into a MAC address!",
+                                review: "ARP Request = Broadcast to all • ARP Reply = Unicast directly back to requester."
+                            },
+                            hi: {
+                                what: "MAC एड्रेस हर नेटवर्क कार्ड का एक पक्का 48-बिट हार्डवेयर नंबर होता है। ARP प्रोटोकॉल किसी के IP एड्रेस से उसका MAC एड्रेस पता लगाता है।",
+                                why: "लोकल नेटवर्क के अंदर Switch सिर्फ MAC एड्रेस पहचानता है, इसलिए डेटा भेजने से पहले MAC जानना ज़रूरी है।",
+                                how: "कंप्यूटर-A सबको चिल्लाकर पूछता है (ARP Request): '192.168.1.20 किसका है?', और सही कंप्यूटर सीधे जवाब (ARP Reply) में अपना MAC भेजता है।",
+                                anim: "3D में देखें कि कैसे नीली लहर (Broadcast) सभी कंप्यूटरों तक जाती है और सिर्फ सही कंप्यूटर अपना MAC जवाब में भेजता है!",
+                                example: "IP एड्रेस किराए के घर जैसा है (बदल सकता है), जबकि MAC एड्रेस आपके आधार/पासपोर्ट नंबर जैसा पक्का है।",
+                                explore: "'ARP रिक्वेस्ट भेजें' बटन दबाकर दोबारा देखें कि कंप्यूटर अनजान डिवाइस का MAC कैसे ढूंढता है!",
+                                review: "ARP Request = सबको ब्रॉडकास्ट • ARP Reply = सिर्फ पूछने वाले को सीधा जवाब।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod10',
+                num: '10',
+                icon: 'fa-random',
+                level: { en: 'Intermediate', hi: 'मध्यम (Intermediate)' },
+                title: { en: 'Switching & VLANs', hi: 'स्विचिंग और VLAN' },
+                sceneType: 'switching',
+                subControls: [
+                    { id: 'learn', label: { en: 'MAC Table Learning', hi: 'MAC टेबल लर्निंग' } },
+                    { id: 'vlan', label: { en: 'VLAN Isolation', hi: 'VLAN विभाजन' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'MAC Table, Flooding & VLANs', hi: 'MAC टेबल, फ्लडिंग और VLAN' },
+                        content: {
+                            en: {
+                                what: "Switching is the intelligent Layer-2 forwarding of Ethernet frames based on a dynamically learned MAC Address Table.",
+                                why: "Unlike a Hub that causes collisions by flooding every port, a Switch creates dedicated collision-free paths.",
+                                how: "When a frame arrives, the Switch records the source MAC + Port. If destination MAC is unknown, it floods; once learned, it unicasts.",
+                                anim: "Watch the Switch initially flood an unknown frame, record the MAC in its table, and subsequently beam frames directly to the target!",
+                                example: "VLANs (Virtual LANs) let one physical switch act like two separate switches—keeping HR and Guest Wi-Fi completely isolated.",
+                                explore: "Toggle 'VLAN Isolation' to see how ports are logically color-grouped to block cross-VLAN broadcasts!",
+                                review: "Switch = 1 Collision Domain per port • VLAN = Separates Broadcast Domains logically."
+                            },
+                            hi: {
+                                what: "Switching का मतलब है Switch द्वारा अपनी 'MAC Address Table' की मदद से डेटा को सिर्फ सही कंप्यूटर के पोर्ट पर भेजना।",
+                                why: "पुराने Hub में डेटा टकराता (Collision) था, लेकिन Switch हर पोर्ट को अलग रास्ता देकर स्पीड कई गुना बढ़ा देता है।",
+                                how: "पहली बार अनजान पते पर Switch सबको भेजता है (Flooding), लेकिन MAC एड्रेस याद (Learn) करने के बाद सीधे सही पोर्ट पर भेजता है।",
+                                anim: "3D में देखें कि पहली बार पैकेट सब जगह जाता है, और MAC याद होने के बाद सीधे मंजिल पर पहुँचता है!",
+                                example: "VLAN एक ही Switch को दो अलग-अलग हिस्सों में बांट देता है, ताकि ऑफिस का डेटा गेस्ट Wi-Fi से अलग रहे।",
+                                explore: "'VLAN विभाजन' बटन दबाकर देखें कि अलग-अलग रंग के VLAN आपस में कैसे आइसोलेट रहते हैं!",
+                                review: "Switch = कोई डेटा टक्कर नहीं • VLAN = एक ही स्विच में अलग-अलग सुरक्षित नेटवर्क।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod11',
+                num: '11',
+                icon: 'fa-route',
+                level: { en: 'Advanced', hi: 'एडवांस (Advanced)' },
+                title: { en: 'Routing & Algorithms', hi: 'राउटिंग (Routing)' },
+                sceneType: 'routing',
+                subControls: [
+                    { id: 'ospf', label: { en: 'Shortest Path (OSPF)', hi: 'सबसे छोटा रास्ता (OSPF)' } },
+                    { id: 'link_down', label: { en: 'Break Primary Route', hi: 'मुख्य रास्ता बंद करें' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Static, Dynamic, RIP, OSPF & BGP', hi: 'Static, Dynamic, RIP, OSPF और BGP' },
+                        content: {
+                            en: {
+                                what: "Routing is the Layer-3 process of selecting the best path across interconnected networks using Routing Tables.",
+                                why: "Millions of networks exist globally; routers act like intelligent GPS navigators for every IP packet.",
+                                how: "Static routes are manually configured; Dynamic protocols like RIP (hop count), OSPF (fastest link state), and BGP (Internet backbone) adapt automatically.",
+                                anim: "Watch packets hop across multi-router meshes along the lowest-cost path, then break the primary link to see dynamic OSPF rerouting!",
+                                example: "BGP is the protocol that glues together giant ISPs like Airtel, Jio, Google, and Cloudflare across the globe.",
+                                explore: "Click 'Break Primary Route' to see routers detect the outage and dynamically steer packets through a backup router!",
+                                review: "RIP = Distance Vector (Hops) • OSPF = Link State (Fastest Cost) • BGP = Inter-ISP Internet Routing."
+                            },
+                            hi: {
+                                what: "Routing वह प्रक्रिया है जिसमें Router अपनी 'Routing Table' देखकर डेटा पैकेट को मंजिल तक पहुँचाने का सबसे बेहतरीन रास्ता चुनता है।",
+                                why: "दुनिया में करोड़ों नेटवर्क हैं; Router इंटरनेट के ट्रैफिक पुलिस और GPS की तरह पैकेट को सही दिशा दिखाता है।",
+                                how: "Static रूट इंसान सेट करता है, जबकि Dynamic प्रोटोकॉल जैसे RIP (कम जंप), OSPF (सबसे तेज़ रास्ता) और BGP खुद रास्ता बदल लेते हैं।",
+                                anim: "3D में देखें कि पैकेट कई राउटरों से गुज़रकर सबसे छोटे रास्ते से जाता है। 'मुख्य रास्ता बंद करें' दबाकर बैकअप रूट देखें!",
+                                example: "BGP वह मुख्य प्रोटोकॉल है जो दुनिया की बड़ी कंपनियों (जैसे Google, Jio, Airtel) के नेटवर्कों को आपस में जोड़ता है।",
+                                explore: "'मुख्य रास्ता बंद करें' पर क्लिक करें और देखें कि राउटर तुरंत दूसरा रास्ता कैसे चुनता है!",
+                                review: "RIP = कम राउटर गिनता है • OSPF = सबसे तेज़ लिंक चुनता है • BGP = पूरे इंटरनेट को जोड़ता है।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod12',
+                num: '12',
+                icon: 'fa-wifi',
+                level: { en: 'Intermediate', hi: 'मध्यम (Intermediate)' },
+                title: { en: 'Wireless Networking', hi: 'वायरलेस नेटवर्किंग (Wi-Fi)' },
+                sceneType: 'wireless',
+                subControls: [
+                    { id: 'band24', label: { en: '2.4 GHz (Long Range)', hi: '2.4 GHz (लंबी रेंज)' } },
+                    { id: 'band5', label: { en: '5 GHz (High Speed)', hi: '5 GHz (तेज़ स्पीड)' } },
+                    { id: 'band6', label: { en: '6 GHz (Wi-Fi 6E/7)', hi: '6 GHz (सुपरफ़ास्ट)' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Wi-Fi, Bands (2.4/5/6 GHz) & WPA3', hi: 'Wi-Fi, 2.4/5/6 GHz बैंड और सुरक्षा' },
+                        content: {
+                            en: {
+                                what: "Wireless networking transmits data through the air using electromagnetic radio waves instead of copper or fiber cables.",
+                                why: "It gives smartphones, laptops, and IoT sensors seamless mobility anywhere within range of an Access Point.",
+                                how: "An Access Point broadcasts an SSID beacon; devices authenticate via WPA2/WPA3 encryption and exchange modulated RF waves.",
+                                anim: "Compare expanding 3D radio wave rings: 2.4 GHz penetrates farther, while 5 GHz & 6 GHz carry ultra-dense high-speed data!",
+                                example: "Use 2.4 GHz for smart bulbs in distant rooms, and 5 GHz / 6 GHz for 4K streaming or gaming near the router.",
+                                explore: "Switch between 2.4 GHz, 5 GHz, and 6 GHz to visually compare wave frequency and coverage radius!",
+                                review: "2.4 GHz = Wider range, slower • 5/6 GHz = Faster speeds, shorter range • WPA3 = Strongest Wi-Fi security."
+                            },
+                            hi: {
+                                what: "वायरलेस नेटवर्किंग बिना किसी तार के हवा में रेडियो तरंगों (Radio Waves) के ज़रिए डेटा भेजने की तकनीक है।",
+                                why: "इसी की वजह से हम मोबाइल और लैपटॉप लेकर घर या ऑफिस में कहीं भी घूमते हुए इंटरनेट चला पाते हैं।",
+                                how: "Access Point अपना नाम (SSID) हवा में ब्रॉडकास्ट करता है, और डिवाइस WPA2/WPA3 पासवर्ड सुरक्षा से जुड़कर डेटा भेजते हैं।",
+                                anim: "3D में रेडियो तरंगों के घेरे देखें: 2.4 GHz दूर तक जाता है, जबकि 5 GHz और 6 GHz कम दूरी में बहुत तेज़ स्पीड देते हैं!",
+                                example: "दूर के कमरे के लिए 2.4 GHz बेहतर है, और पास में 4K वीडियो या गेमिंग के लिए 5 GHz / 6 GHz बेस्ट है।",
+                                explore: "2.4 GHz, 5 GHz और 6 GHz बटन दबाकर तरंगों की रफ़्तार और दूरी का फर्क देखें!",
+                                review: "2.4 GHz = लंबी दूरी • 5/6 GHz = सुपरफ़ास्ट स्पीड • WPA3 = सबसे मज़बूत Wi-Fi सुरक्षा।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod13',
+                num: '13',
+                icon: 'fa-shield-alt',
+                level: { en: 'Advanced', hi: 'एडवांस (Advanced)' },
+                title: { en: 'Network Security', hi: 'नेटवर्क सिक्योरिटी (सुरक्षा)' },
+                sceneType: 'security',
+                subControls: [
+                    { id: 'firewall', label: { en: 'Firewall Filtering', hi: 'Firewall फ़िल्टर' } },
+                    { id: 'vpn', label: { en: 'Encrypted VPN Tunnel', hi: 'VPN टनल' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Firewall, VPN, TLS & IDS/IPS', hi: 'Firewall, VPN, Encryption, IDS/IPS' },
+                        content: {
+                            en: {
+                                what: "Network Security protects data confidentiality, integrity, and availability using Firewalls, Encryption (TLS/HTTPS), VPNs, and IDS/IPS.",
+                                why: "Public networks are constantly scanned by attackers trying to steal passwords, inject malware, or flood servers.",
+                                how: "A Firewall inspects packet headers/rules to block malicious traffic; a VPN wraps packets inside an encrypted tunnel across public networks.",
+                                anim: "Watch a glowing cyber-shield Firewall block red malicious attack packets while letting green safe packets pass—or activate the VPN tunnel!",
+                                example: "When working from a public airport Wi-Fi, a VPN encrypts your traffic so hackers on the same Wi-Fi cannot read it.",
+                                explore: "Click 'Encrypted VPN Tunnel' to wrap the connection in a protective cryptographic shield!",
+                                review: "Firewall = Traffic gatekeeper • VPN = Encrypted private tunnel • IDS/IPS = Intrusion detection & prevention."
+                            },
+                            hi: {
+                                what: "Network Security का काम है Firewall, Encryption (HTTPS/TLS), VPN और IDS/IPS की मदद से डेटा को हैकर्स से बचाना।",
+                                why: "पब्लिक इंटरनेट पर हैकर्स लगातार पासवर्ड चुराने या वायरस भेजने की कोशिश करते रहते हैं।",
+                                how: "Firewall एक सुरक्षा गार्ड की तरह खतरनाक (लाल) पैकेट्स को रोकता है, और VPN डेटा को एक गुप्त सुरंग (Encrypted Tunnel) में सुरक्षित भेजता है।",
+                                anim: "3D में देखें कि कैसे चमकती Firewall दीवार लाल खतरनाक पैकेट्स को नष्ट करती है और हरे सुरक्षित पैकेट्स को जाने देती है!",
+                                example: "रेलवे स्टेशन या एयरपोर्ट के फ्री Wi-Fi पर VPN ऑन करने से कोई हैकर आपका बैंकिंग डेटा नहीं पढ़ सकता।",
+                                explore: "'VPN टनल' बटन दबाकर देखें कि डेटा एक सुरक्षित कवच के अंदर से कैसे गुज़रता है!",
+                                review: "Firewall = सुरक्षा गार्ड • VPN = गुप्त एन्क्रिप्टेड सुरंग • HTTPS/TLS = सुरक्षित वेबसाइट लॉक।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod14',
+                num: '14',
+                icon: 'fa-globe-americas',
+                level: { en: 'Advanced', hi: 'एडवांस (Advanced)' },
+                title: { en: 'How The Internet Works', hi: 'इंटरनेट कैसे काम करता है?' },
+                sceneType: 'internet',
+                subControls: [
+                    { id: 'step_dns', label: { en: '1. DNS Lookup', hi: '1. DNS खोज' } },
+                    { id: 'step_cdn', label: { en: '2. CDN & Web Load', hi: '2. CDN और वेबसाइट लोड' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Opening a Website, DNS, CDN & Cloud', hi: 'वेबसाइट कैसे खुलती है, DNS और CDN' },
+                        content: {
+                            en: {
+                                what: "Opening a website orchestrates DNS resolution, TCP/TLS handshakes, HTTP requests, Content Delivery Networks (CDNs), and Cloud Data Centers.",
+                                why: "Understanding the end-to-end journey ties every networking concept together into one clear picture.",
+                                how: "1. Browser asks DNS for IP -> 2. Connects to nearest CDN edge server -> 3. Fetches cached assets or queries Cloud Data Center -> 4. Renders page.",
+                                anim: "Follow the complete 3D journey from Browser -> DNS Resolver -> Edge CDN -> Cloud Data Center and back!",
+                                example: "When you watch Netflix in India, a nearby Mumbai CDN server streams the video instead of fetching it from California.",
+                                explore: "Switch between '1. DNS Lookup' and '2. CDN & Web Load' to trace every millisecond of loading a webpage!",
+                                review: "Browser -> DNS (Finds IP) -> CDN Edge (Fast local cache) -> Origin Cloud Server."
+                            },
+                            hi: {
+                                what: "जब आप ब्राउज़र में कोई वेबसाइट लिखकर Enter दबाते हैं, तो DNS, CDN और Cloud Data Center मिलकर पलक झपकते ही पेज दिखाते हैं।",
+                                why: "यह पूरी प्रक्रिया समझने से नेटवर्किंग के सारे नियम एक साथ जुड़कर बिल्कुल साफ़ हो जाते हैं।",
+                                how: "1. ब्राउज़र DNS से वेबसाइट का IP पूछता है -> 2. पास के CDN सर्वर से जुड़ता है -> 3. डेटा लाकर स्क्रीन पर पेज दिखाता है।",
+                                anim: "3D में ब्राउज़र से लेकर DNS, पास के CDN सर्वर और मुख्य Cloud Data Center तक का पूरा सफ़र लाइव देखें!",
+                                example: "जब आप भारत में YouTube या Netflix चलाते हैं, तो वीडियो अमेरिका से नहीं बल्कि मुंबई/दिल्ली के पास वाले CDN सर्वर से आता है।",
+                                explore: "'1. DNS खोज' और '2. CDN और वेबसाइट लोड' दबाकर पूरी प्रक्रिया स्टेप-बाय-स्टेप देखें!",
+                                review: "Browser -> DNS (पता ढूंढता है) -> CDN (पास का तेज़ सर्वर) -> Data Center (मुख्य सर्वर)।"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'mod15',
+                num: '15',
+                icon: 'fa-stethoscope',
+                level: { en: 'Practical', hi: 'प्रैक्टिकल (Practical)' },
+                title: { en: 'Diagnostics & Performance', hi: 'नेटवर्क टूल्स और स्पीड' },
+                sceneType: 'diagnostics',
+                subControls: [
+                    { id: 'ping', label: { en: 'Ping & Traceroute', hi: 'Ping और Traceroute' } },
+                    { id: 'jitter', label: { en: 'Latency, Jitter & Loss', hi: 'Latency, Jitter और Loss' } }
+                ],
+                topics: [
+                    {
+                        name: { en: 'Ping, Traceroute, Bandwidth & Jitter', hi: 'Ping, Traceroute, Bandwidth और Jitter' },
+                        content: {
+                            en: {
+                                what: "Diagnostic tools (Ping, Traceroute, Nslookup, Netstat) and metrics (Bandwidth, Latency, Throughput, Jitter, Packet Loss) measure network health.",
+                                why: "When video calls freeze or games lag, engineers use these tools to pinpoint whether the issue is speed, delay, or dropped packets.",
+                                how: "Ping sends ICMP Echo requests to measure Round-Trip Time (Latency); Traceroute reveals every router hop along the path.",
+                                anim: "Watch ICMP Ping sonar pulses measure round-trip time, then switch to 'Latency, Jitter & Loss' to see irregular packet arrival!",
+                                example: "Bandwidth is highway width (lanes); Latency is speed limit (ms); Jitter is bumpy traffic causing voice distortion on Zoom calls.",
+                                explore: "Toggle between 'Ping & Traceroute' and 'Latency, Jitter & Loss' to visually see why packet loss ruins live calls!",
+                                review: "Ping = Reachability & RTT • Traceroute = Hop-by-hop path • Jitter = Variation in latency."
+                            },
+                            hi: {
+                                what: "Ping, Traceroute, Nslookup जैसे टूल्स और Bandwidth, Latency, Jitter, Packet Loss जैसे पैमाने नेटवर्क की सेहत जांचते हैं।",
+                                why: "जब वीडियो कॉल रुकती है या गेम लैग होता है, तो इन्हीं टूल्स से पता चलता है कि खराबी स्पीड में है या रास्ते में पैकेट खो रहे हैं।",
+                                how: "Ping एक सिग्नल भेजकर वापस आने का समय (Latency/ms) नापता है, और Traceroute रास्ते में आने वाले हर राउटर का पता दिखाता है।",
+                                anim: "3D में Ping पल्स को जाते-आते देखें, और फिर 'Latency, Jitter और Loss' दबाकर देखें कि पैकेट खोने से कॉल क्यों अटकती है!",
+                                example: "Bandwidth सड़क की चौड़ाई है, Latency गाड़ी की रफ़्तार है, और Jitter रास्ते के गड्ढे हैं जिससे आवाज़ कट-कट कर आती है।",
+                                explore: "दोनों मोड बदलकर देखें कि एक स्मूद नेटवर्क और खराब (Jitter/Loss) नेटवर्क में क्या अंतर होता है!",
+                                review: "Ping = समय और कनेक्शन चेक • Traceroute = हर राउटर का रास्ता • Packet Loss = डेटा का रास्ते में गायब होना।"
+                            }
+                        }
+                    }
+                ]
+            }
+        ];
+
+        // OSI Layer Interactive Metadata
+        const OSI_LAYERS_DATA = [
+            { num: 7, name: "Application Layer", color: 0xff007f, proto: "HTTP, HTTPS, DNS, FTP, SMTP, SSH", role: { en: "Provides network services directly to user apps (browsers, email).", hi: "सीधे यूज़र के ऐप्स (ब्राउज़र, ईमेल) को नेटवर्क सेवा देता है।" } },
+            { num: 6, name: "Presentation Layer", color: 0x9d4edd, proto: "TLS/SSL, JPEG, MP4, ASCII, UTF-8", role: { en: "Translates, compresses, and encrypts data formats.", hi: "डेटा का अनुवाद, कम्प्रेशन और एन्क्रिप्शन (सुरक्षा) करता है।" } },
+            { num: 5, name: "Session Layer", color: 0x5a189a, proto: "NetBIOS, RPC, PPTP, Sockets", role: { en: "Establishes, manages, and terminates communication sessions.", hi: "दो कंप्यूटरों के बीच बातचीत का सेशन शुरू और बंद करता है।" } },
+            { num: 4, name: "Transport Layer", color: 0x00b4d8, proto: "TCP, UDP (Port Numbers, Segmentation)", role: { en: "Splits data into segments, handles reliability & flow control.", hi: "डेटा को टुकड़ों में बांटता है और सही सलामत पहुँचाने की ज़िम्मेदारी लेता है।" } },
+            { num: 3, name: "Network Layer", color: 0x00f5d4, proto: "IPv4, IPv6, ICMP, OSPF, BGP (Routers)", role: { en: "Logical IP addressing and best-path routing across networks.", hi: "IP एड्रेस जोड़ता है और राउटर की मदद से सबसे छोटा रास्ता चुनता है।" } },
+            { num: 2, name: "Data Link Layer", color: 0x38b000, proto: "Ethernet, MAC Address, ARP, Wi-Fi (Switches)", role: { en: "Frames packets with physical MAC addresses & checks errors.", hi: "डेटा को फ्रेम में डालकर MAC एड्रेस जोड़ता है और गलतियाँ जांचता है।" } },
+            { num: 1, name: "Physical Layer", color: 0xffbe0b, proto: "Fiber Optics, Cat6 Copper, Radio Waves, Hubs", role: { en: "Transmits raw binary bits (1s and 0s) over physical media.", hi: "असली केबल, लाइट या रेडियो तरंगों पर 1 और 0 के सिग्नल भेजता है।" } }
+        ];
+
+        /**
+         * ============================================================================
+         * THREE.JS 3D INTERACTIVE VIRTUAL LABORATORY ENGINE
+         * ============================================================================
+         */
+        let scene, camera, renderer, raycaster, mouse;
+        let sceneGroup, packetGroup;
+        let interactiveObjects = [];
+        let activePackets = [];
+        let dynamicUpdaters = [];
+        let floatingLabels = [];
+
+        // Camera Orbit & Zoom State
+        let camRadius = 18;
+        let camTheta = 0.55;
+        let camPhi = 1.05;
+        let targetLookAt = new THREE.Vector3(0, 1, 0);
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+        let dragDistance = 0;
+
+        // Simulation Playback State
+        let isPlaying = true;
+        let isSlowMo = false;
+        let stepTrigger = false;
+        let simClock = 0;
+        let activeSubMode = '';
+
+        function initThreeEngine() {
+            const canvas = document.getElementById('networld-canvas');
+            const wrapper = document.getElementById('canvas-wrapper');
+
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x040814, 0.022);
+
+            camera = new THREE.PerspectiveCamera(45, wrapper.clientWidth / wrapper.clientHeight, 0.1, 200);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            // Futuristic Studio Lighting
+            const ambientLight = new THREE.AmbientLight(0x8ecae6, 0.75);
+            scene.add(ambientLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0x00d2ff, 1.2);
+            dirLight1.position.set(12, 20, 15);
+            scene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0x9d4edd, 0.9);
+            dirLight2.position.set(-15, 12, -10);
+            scene.add(dirLight2);
+
+            // Cyber Laboratory Floor Grid
+            const gridHelper = new THREE.GridHelper(44, 44, 0x00d2ff, 0x0d1b3e);
+            gridHelper.position.y = -0.02;
+            scene.add(gridHelper);
+
+            sceneGroup = new THREE.Group();
+            packetGroup = new THREE.Group();
+            scene.add(sceneGroup);
+            scene.add(packetGroup);
+
+            setupCanvasInteractions(wrapper);
+            window.addEventListener('resize', onWindowResize);
+
+            // Load initial homepage 3D scene
+            buildHomeScene();
+            animate();
+        }
+
+        function updateCameraPosition() {
+            camera.position.x = targetLookAt.x + camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+            camera.position.y = targetLookAt.y + camRadius * Math.cos(camPhi);
+            camera.position.z = targetLookAt.z + camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+            camera.lookAt(targetLookAt);
+        }
+
+        function resetCamera() {
+            camRadius = 18;
+            camTheta = 0.55;
+            camPhi = 1.05;
+            targetLookAt.set(0, 1, 0);
+            updateCameraPosition();
+        }
+
+        function setupCanvasInteractions(el) {
+            // Mouse Drag Orbit
+            el.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                dragDistance = 0;
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevMouse.x;
+                const dy = e.clientY - prevMouse.y;
+                dragDistance += Math.abs(dx) + Math.abs(dy);
+                camTheta -= dx * 0.008;
+                camPhi = Math.max(0.25, Math.min(Math.PI / 2 - 0.05, camPhi - dy * 0.008));
+                prevMouse = { x: e.clientX, y: e.clientY };
+                updateCameraPosition();
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (isDragging && dragDistance < 6) {
+                    handleCanvasClick(e.clientX, e.clientY);
+                }
+                isDragging = false;
+            });
+
+            // Scroll Zoom
+            el.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                camRadius = Math.max(6, Math.min(36, camRadius + e.deltaY * 0.015));
+                updateCameraPosition();
+            }, { passive: false });
+
+            // Touch Support (Single Finger Orbit + Tap)
+            let touchStartDist = 0;
+            el.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    dragDistance = 0;
+                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    touchStartDist = Math.hypot(dx, dy);
+                }
+            }, { passive: true });
+
+            el.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1 && isDragging) {
+                    const dx = e.touches[0].clientX - prevMouse.x;
+                    const dy = e.touches[0].clientY - prevMouse.y;
+                    dragDistance += Math.abs(dx) + Math.abs(dy);
+                    camTheta -= dx * 0.01;
+                    camPhi = Math.max(0.25, Math.min(Math.PI / 2 - 0.05, camPhi - dy * 0.01));
+                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                    updateCameraPosition();
+                } else if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const dist = Math.hypot(dx, dy);
+                    camRadius = Math.max(6, Math.min(36, camRadius - (dist - touchStartDist) * 0.04));
+                    touchStartDist = dist;
+                    updateCameraPosition();
+                }
+            }, { passive: true });
+
+            el.addEventListener('touchend', (e) => {
+                if (isDragging && dragDistance < 10 && e.changedTouches.length > 0) {
+                    handleCanvasClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+                }
+                isDragging = false;
+            });
+        }
+
+        function handleCanvasClick(clientX, clientY) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(interactiveObjects, true);
+            if (hits.length > 0) {
+                let obj = hits[0].object;
+                while (obj && !obj.userData.infoTitle) {
+                    obj = obj.parent;
+                }
+                if (obj && obj.userData.infoTitle) {
+                    showObjectInspector(obj.userData);
+                    // Pulse highlight effect
+                    const origScale = obj.scale.clone();
+                    obj.scale.multiplyScalar(1.15);
+                    setTimeout(() => obj.scale.copy(origScale), 220);
+                }
+            }
+        }
+
+        function onWindowResize() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!wrapper || !renderer) return;
+            camera.aspect = wrapper.clientWidth / wrapper.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+        }
+
+        /**
+         * ============================================================================
+         * 3D PROCEDURAL HARDWARE & NETWORK MODEL BUILDERS
+         * ============================================================================
+         */
+        function clearScene() {
+            while (sceneGroup.children.length > 0) sceneGroup.remove(sceneGroup.children[0]);
+            while (packetGroup.children.length > 0) packetGroup.remove(packetGroup.children[0]);
+            interactiveObjects = [];
+            activePackets = [];
+            dynamicUpdaters = [];
+            floatingLabels = [];
+            document.getElementById('labels-overlay').innerHTML = '';
+        }
+
+        function registerInteractive(mesh, titleEn, titleHi, descEn, descHi) {
+            mesh.userData = {
+                infoTitle: { en: titleEn, hi: titleHi },
+                infoDesc: { en: descEn, hi: descHi }
+            };
+            interactiveObjects.push(mesh);
+        }
+
+        function addFloatingLabel(pos, textEn, textHi, colorClass = "text-cyan-300") {
+            const el = document.createElement('div');
+            el.className = `absolute px-2 py-0.5 rounded bg-navy-950/85 border border-cyan-500/30 text-[10px] font-mono font-semibold ${colorClass} transform -translate-x-1/2 -translate-y-1/2 whitespace-nowrap shadow`;
+            el.textContent = currentLang === 'hi' && textHi ? textHi : textEn;
+            document.getElementById('labels-overlay').appendChild(el);
+            floatingLabels.push({ el, pos: pos.clone(), textEn, textHi });
+        }
+
+        function updateFloatingLabels() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!wrapper) return;
+            const w = wrapper.clientWidth;
+            const h = wrapper.clientHeight;
+
+            floatingLabels.forEach(item => {
+                const projected = item.pos.clone().project(camera);
+                if (projected.z > 1) {
+                    item.el.style.display = 'none';
+                } else {
+                    item.el.style.display = 'block';
+                    item.el.style.left = `${(projected.x * 0.5 + 0.5) * w}px`;
+                    item.el.style.top = `${(-projected.y * 0.5 + 0.5) * h}px`;
+                    item.el.textContent = currentLang === 'hi' && item.textHi ? item.textHi : item.textEn;
+                }
+            });
+        }
+
+        // 3D Computer Workstation
+        function createComputerMesh(pos, accentColor = 0x00d2ff, labelEn = "PC", labelHi = null) {
+            const group = new THREE.Group();
+            group.position.copy(pos);
+
+            // Base Stand
+            const stand = new THREE.Mesh(
+                new THREE.BoxGeometry(0.9, 0.12, 0.7),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
+            );
+            stand.position.y = 0.06;
+            group.add(stand);
+
+            // Neck
+            const neck = new THREE.Mesh(
+                new THREE.BoxGeometry(0.2, 0.45, 0.2),
+                new THREE.MeshStandardMaterial({ color: 0x334155 })
+            );
+            neck.position.y = 0.32;
+            group.add(neck);
+
+            // Monitor Frame
+            const monitor = new THREE.Mesh(
+                new THREE.BoxGeometry(1.6, 1.05, 0.14),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.2 })
+            );
+            monitor.position.y = 1.0;
+            group.add(monitor);
+
+            // Glowing Screen
+            const screen = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.44, 0.9),
+                new THREE.MeshBasicMaterial({ color: accentColor })
+            );
+            screen.position.set(0, 1.0, 0.075);
+            group.add(screen);
+
+            sceneGroup.add(group);
+            if (labelEn) addFloatingLabel(pos.clone().add(new THREE.Vector3(0, 1.85, 0)), labelEn, labelHi);
+            return group;
+        }
+
+        // 3D Enterprise Switch
+        function createSwitchMesh(pos, labelEn = "Switch", labelHi = "स्विच (Switch)") {
+            const group = new THREE.Group();
+            group.position.copy(pos);
+
+            const chassis = new THREE.Mesh(
+                new THREE.BoxGeometry(2.4, 0.45, 1.3),
+                new THREE.MeshStandardMaterial({ color: 0x162447, metalness: 0.75, roughness: 0.25 })
+            );
+            chassis.position.y = 0.25;
+            group.add(chassis);
+
+            // Glowing RJ45 Ports
+            for (let i = -4; i <= 4; i++) {
+                const port = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.16, 0.14, 0.06),
+                    new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x00f5d4 : 0x00d2ff })
+                );
+                port.position.set(i * 0.22, 0.26, 0.66);
+                group.add(port);
+            }
+
+            sceneGroup.add(group);
+            if (labelEn) addFloatingLabel(pos.clone().add(new THREE.Vector3(0, 0.95, 0)), labelEn, labelHi, "text-emerald-300");
+            return group;
+        }
+
+        // 3D Router with Dual Antennas
+        function createRouterMesh(pos, labelEn = "Router", labelHi = "राउटर (Router)") {
+            const group = new THREE.Group();
+            group.position.copy(pos);
+
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.95, 1.05, 0.42, 24),
+                new THREE.MeshStandardMaterial({ color: 0x240046, metalness: 0.6, roughness: 0.3 })
+            );
+            body.position.y = 0.22;
+            group.add(body);
+
+            // Glowing Ring
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(0.96, 0.035, 12, 32),
+                new THREE.MeshBasicMaterial({ color: 0x9d4edd })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.42;
+            group.add(ring);
+
+            // Antennas
+            [-0.55, 0.55].forEach(xOff => {
+                const ant = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.04, 0.06, 1.1, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x00d2ff, emissive: 0x004466 })
+                );
+                ant.position.set(xOff, 0.85, -0.35);
+                group.add(ant);
+            });
+
+            sceneGroup.add(group);
+            if (labelEn) addFloatingLabel(pos.clone().add(new THREE.Vector3(0, 1.65, 0)), labelEn, labelHi, "text-purple-300");
+            return group;
+        }
+
+        // 3D Server Rack
+        function createServerMesh(pos, labelEn = "Cloud Server", labelHi = "सर्वर (Server)") {
+            const group = new THREE.Group();
+            group.position.copy(pos);
+
+            const rack = new THREE.Mesh(
+                new THREE.BoxGeometry(1.5, 2.6, 1.4),
+                new THREE.MeshStandardMaterial({ color: 0x0b132b, metalness: 0.8, roughness: 0.2 })
+            );
+            rack.position.y = 1.3;
+            group.add(rack);
+
+            // Blade LEDs
+            for (let y = 0.4; y <= 2.2; y += 0.36) {
+                const blade = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.25, 0.12, 0.05),
+                    new THREE.MeshBasicMaterial({ color: 0x00f5d4 })
+                );
+                blade.position.set(0, y, 0.71);
+                group.add(blade);
+            }
+
+            sceneGroup.add(group);
+            if (labelEn) addFloatingLabel(pos.clone().add(new THREE.Vector3(0, 3.0, 0)), labelEn, labelHi, "text-cyan-300");
+            return group;
+        }
+
+        // Glowing Connection Cable between two 3D points
+        function createLinkCable(p1, p2, color = 0x00d2ff) {
+            const start = p1.clone().add(new THREE.Vector3(0, 0.3, 0));
+            const end = p2.clone().add(new THREE.Vector3(0, 0.3, 0));
+            const curve = new THREE.LineCurve3(start, end);
+            const geom = new THREE.TubeGeometry(curve, 8, 0.035, 8, false);
+            const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.65 });
+            const cable = new THREE.Mesh(geom, mat);
+            sceneGroup.add(cable);
+            return cable;
+        }
+
+        // Animated Data Packet moving along a path
+        function spawnPacket(points, color = 0x00f5d4, speed = 0.008, loop = true, offset = 0, tickerMsg = null) {
+            const mesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.18, 14, 14),
+                new THREE.MeshBasicMaterial({ color })
+            );
+            // Outer glow halo
+            const halo = new THREE.Mesh(
+                new THREE.SphereGeometry(0.32, 12, 12),
+                new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3 })
+            );
+            mesh.add(halo);
+            packetGroup.add(mesh);
+
+            const raisedPoints = points.map(p => p.clone().add(new THREE.Vector3(0, 0.35, 0)));
+            activePackets.push({ mesh, points: raisedPoints, t: offset, speed, loop, tickerMsg });
+            return mesh;
+        }
+
+        function setTicker(msg) {
+            const ticker = document.getElementById('packet-ticker');
+            const txt = document.getElementById('packet-ticker-text');
+            if (!msg) {
+                ticker.classList.add('hidden');
+            } else {
+                ticker.classList.remove('hidden');
+                txt.textContent = msg;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * SCENE BUILDERS FOR HOMEPAGE & ALL 15 MODULES + 5 SCENARIOS
+         * ============================================================================
+         */
+        function buildHomeScene() {
+            clearScene();
+            setTicker(null);
+            resetCamera();
+
+            const swPos = new THREE.Vector3(0, 0, 1.5);
+            const rtrPos = new THREE.Vector3(0, 0, -2.5);
+            const srvPos = new THREE.Vector3(0, 0, -6.8);
+            const pc1Pos = new THREE.Vector3(-4.8, 0, 3.8);
+            const pc2Pos = new THREE.Vector3(0, 0, 5.2);
+            const pc3Pos = new THREE.Vector3(4.8, 0, 3.8);
+
+            const sw = createSwitchMesh(swPos, "Core Switch", "सेंट्रल Switch");
+            const rtr = createRouterMesh(rtrPos, "Edge Router", "राउटर (Gateway)");
+            const srv = createServerMesh(srvPos, "Web & Cloud Server", "क्लाउड सर्वर");
+            const pc1 = createComputerMesh(pc1Pos, 0x00d2ff, "Client PC-1", "कंप्यूटर 1");
+            const pc2 = createComputerMesh(pc2Pos, 0x00f5d4, "Client PC-2", "कंप्यूटर 2");
+            const pc3 = createComputerMesh(pc3Pos, 0x9d4edd, "Client PC-3", "कंप्यूटर 3");
+
+            registerInteractive(sw, "Network Switch", "नेटवर्क स्विच", "Connects local computers together and forwards Ethernet frames using MAC addresses.", "लोकल कंप्यूटरों को जोड़ता है और MAC एड्रेस की मदद से सही पोर्ट पर डेटा भेजता है।");
+            registerInteractive(rtr, "Network Router", "नेटवर्क राउटर", "Routes IP packets between the local LAN and the external Server/Internet.", "लोकल नेटवर्क और बाहरी इंटरनेट/सर्वर के बीच IP पैकेट्स को रास्ता दिखाता है।");
+            registerInteractive(srv, "Application Server", "एप्लीकेशन सर्वर", "Hosts websites, databases, and responds to client requests 24/7.", "वेबसाइट और डेटा स्टोर करता है और क्लाइंट की रिक्वेस्ट का जवाब देता है।");
+            registerInteractive(pc1, "Client Workstation", "क्लाइंट कंप्यूटर", "Sends requests and receives responses over the network.", "नेटवर्क पर डेटा की रिक्वेस्ट भेजता है और रिस्पॉन्स प्राप्त करता है।");
+
+            createLinkCable(pc1Pos, swPos, 0x00d2ff);
+            createLinkCable(pc2Pos, swPos, 0x00f5d4);
+            createLinkCable(pc3Pos, swPos, 0x9d4edd);
+            createLinkCable(swPos, rtrPos, 0x00d2ff);
+            createLinkCable(rtrPos, srvPos, 0x9d4edd);
+
+            spawnPacket([pc1Pos, swPos, rtrPos, srvPos], 0x00d2ff, 0.006, true, 0);
+            spawnPacket([srvPos, rtrPos, swPos, pc2Pos], 0x00f5d4, 0.006, true, 0.35);
+            spawnPacket([pc3Pos, swPos, pc1Pos], 0xff007f, 0.007, true, 0.65);
+        }
+
+        function buildModuleScene(sceneType, subMode = '') {
+            clearScene();
+            activeSubMode = subMode;
+
+            switch (sceneType) {
+                case 'fundamentals': {
+                    if (subMode === 'wan') {
+                        setTicker("Comparing Scope: PAN (10m) -> LAN (Building) -> MAN (City) -> WAN (Global)");
+                        const pan = createComputerMesh(new THREE.Vector3(-6, 0, 2), 0x00f5d4, "PAN (Bluetooth/Phone)", "PAN (पर्सनल)");
+                        const lan = createSwitchMesh(new THREE.Vector3(-2, 0, 0), "LAN (Office Switch)", "LAN (ऑफिस)");
+                        const man = createRouterMesh(new THREE.Vector3(2.2, 0, -1), "MAN (City Fiber)", "MAN (पूरा शहर)");
+                        const wan = createServerMesh(new THREE.Vector3(6.2, 0, -2.5), "WAN (Global Cloud)", "WAN (दुनिया)");
+                        createLinkCable(pan.position, lan.position, 0x00f5d4);
+                        createLinkCable(lan.position, man.position, 0x00d2ff);
+                        createLinkCable(man.position, wan.position, 0x9d4edd);
+                        spawnPacket([pan.position, lan.position, man.position, wan.position], 0x00f5d4, 0.005, true, 0);
+                        spawnPacket([wan.position, man.position, lan.position, pan.position], 0xff007f, 0.005, true, 0.5);
+                    } else if (subMode === 'p2p') {
+                        setTicker("Left: Client-Server Architecture | Right: Peer-to-Peer (P2P) Mesh");
+                        const srv = createServerMesh(new THREE.Vector3(-4.5, 0, -3), "Central Server", "मुख्य सर्वर");
+                        const c1 = createComputerMesh(new THREE.Vector3(-6.5, 0, 2), 0x00d2ff, "Client A");
+                        const c2 = createComputerMesh(new THREE.Vector3(-2.5, 0, 2), 0x00d2ff, "Client B");
+                        createLinkCable(c1.position, srv.position);
+                        createLinkCable(c2.position, srv.position);
+                        spawnPacket([c1.position, srv.position, c2.position], 0x00d2ff, 0.007, true, 0);
+
+                        const p1 = createComputerMesh(new THREE.Vector3(2.5, 0, -2), 0x00f5d4, "Peer 1");
+                        const p2 = createComputerMesh(new THREE.Vector3(6.5, 0, -2), 0x00f5d4, "Peer 2");
+                        const p3 = createComputerMesh(new THREE.Vector3(4.5, 0, 2.2), 0x00f5d4, "Peer 3");
+                        createLinkCable(p1.position, p2.position, 0x00f5d4);
+                        createLinkCable(p2.position, p3.position, 0x00f5d4);
+                        createLinkCable(p3.position, p1.position, 0x00f5d4);
+                        spawnPacket([p1.position, p2.position, p3.position, p1.position], 0x00f5d4, 0.006, true, 0);
+                    } else {
+                        buildHomeScene();
+                        setTicker("LAN Office connected to Cloud Server via Switch & Gateway Router");
+                    }
+                    break;
+                }
+
+                case 'devices': {
+                    const mode = subMode || 'switch';
+                    const pcL = createComputerMesh(new THREE.Vector3(-5.5, 0, 1), 0x00d2ff, "Source PC", "भेजने वाला PC");
+                    const pcR1 = createComputerMesh(new THREE.Vector3(5.5, 0, -2.5), 0x00f5d4, "Target PC-A", "सही मंजिल PC-A");
+                    const pcR2 = createComputerMesh(new THREE.Vector3(5.5, 0, 3.2), 0x64748b, "Other PC-B", "दूसरा PC-B");
+                    const center = new THREE.Vector3(0, 0, 0.3);
+
+                    if (mode === 'router') {
+                        const rtr = createRouterMesh(center, "Enterprise Router (Layer 3)", "राउटर (Router)");
+                        registerInteractive(rtr, "Router (Layer 3)", "राउटर (Router)", "Reads IP headers and routes packets between completely different subnets.", "IP एड्रेस पढ़कर दो अलग-अलग नेटवर्कों के बीच रास्ता चुनता है।");
+                        createLinkCable(pcL.position, center, 0x9d4edd);
+                        createLinkCable(center, pcR1.position, 0x9d4edd);
+                        spawnPacket([pcL.position, center, pcR1.position], 0x9d4edd, 0.007, true, 0);
+                        setTicker("Router inspecting IP Address -> Forwarding only to Subnet A (10.0.1.0/24)");
+                    } else if (mode === 'hub') {
+                        const hub = createSwitchMesh(center, "Dumb Hub (Layer 1 Broadcast)", "हब (Hub - सबको भेजता है)");
+                        registerInteractive(hub, "Network Hub (Layer 1)", "नेटवर्क हब (Hub)", "Repeats incoming electrical signals to ALL ports blindly, causing collisions.", "आने वाले सिग्नल को बिना सोचे-समझे सभी पोर्ट्स पर भेज देता है।");
+                        createLinkCable(pcL.position, center, 0xffbe0b);
+                        createLinkCable(center, pcR1.position, 0xffbe0b);
+                        createLinkCable(center, pcR2.position, 0xffbe0b);
+                        spawnPacket([pcL.position, center, pcR1.position], 0xffbe0b, 0.007, true, 0);
+                        spawnPacket([center, pcR2.position], 0xff007f, 0.011, true, 0.45);
+                        setTicker("Hub Broadcasting to ALL ports! Notice wasted traffic hitting PC-B.");
+                    } else if (mode === 'wap') {
+                        const ap = createRouterMesh(center, "Modem + Wireless Access Point", "Modem और Wi-Fi AP");
+                        registerInteractive(ap, "Wireless Access Point", "वायरलेस एक्सेस पॉइंट", "Converts wired Ethernet data into 2.4/5 GHz Wi-Fi radio waves.", "केबल वाले इंटरनेट को Wi-Fi रेडियो तरंगों में बदलता है।");
+                        // Concentric radio rings
+                        for (let r = 1; r <= 3; r++) {
+                            const wave = new THREE.Mesh(
+                                new THREE.RingGeometry(r * 1.4, r * 1.46, 32),
+                                new THREE.MeshBasicMaterial({ color: 0x00f5d4, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+                            );
+                            wave.rotation.x = Math.PI / 2;
+                            wave.position.y = 0.5;
+                            sceneGroup.add(wave);
+                        }
+                        spawnPacket([pcL.position, center, pcR1.position], 0x00f5d4, 0.007, true, 0);
+                        setTicker("Modem modulates ISP signal -> Wireless AP radiates Wi-Fi waves to laptops");
+                    } else {
+                        const sw = createSwitchMesh(center, "Smart Switch (Layer 2)", "स्मार्ट स्विच (Switch)");
+                        registerInteractive(sw, "Network Switch (Layer 2)", "नेटवर्क स्विच", "Learns MAC addresses and sends frames ONLY to the intended destination port.", "MAC एड्रेस याद रखकर सिर्फ सही कंप्यूटर को डेटा भेजता है।");
+                        createLinkCable(pcL.position, center, 0x00f5d4);
+                        createLinkCable(center, pcR1.position, 0x00f5d4);
+                        createLinkCable(center, pcR2.position, 0x334155);
+                        spawnPacket([pcL.position, center, pcR1.position], 0x00f5d4, 0.007, true, 0);
+                        setTicker("Switch unicasting frame directly to Target PC-A using MAC Table!");
+                    }
+                    break;
+                }
+
+                case 'topologies': {
+                    const topo = subMode || 'star';
+                    const isCut = topo === 'fail';
+                    const nodes = [];
+
+                    if (topo === 'bus') {
+                        setTicker("Bus Topology: Single shared backbone cable. A break stops everyone!");
+                        const bStart = new THREE.Vector3(-6, 0, 0);
+                        const bEnd = new THREE.Vector3(6, 0, 0);
+                        createLinkCable(bStart, bEnd, 0xffbe0b);
+                        for (let i = 0; i < 4; i++) {
+                            const x = -4.5 + i * 3;
+                            const z = i % 2 === 0 ? 2.5 : -2.5;
+                            const p = new THREE.Vector3(x, 0, z);
+                            createComputerMesh(p, 0x00d2ff, `Node ${i + 1}`);
+                            createLinkCable(p, new THREE.Vector3(x, 0, 0), 0x00d2ff);
+                            nodes.push(p);
+                        }
+                        spawnPacket([nodes[0], new THREE.Vector3(-4.5, 0, 0), new THREE.Vector3(4.5, 0, 0), nodes[3]], 0x00f5d4, 0.006, true, 0);
+                    } else if (topo === 'ring') {
+                        setTicker("Ring Topology: Data circulates in a closed loop from node to node.");
+                        const count = 5;
+                        for (let i = 0; i < count; i++) {
+                            const ang = (i / count) * Math.PI * 2;
+                            const p = new THREE.Vector3(Math.cos(ang) * 4.5, 0, Math.sin(ang) * 4.5);
+                            createComputerMesh(p, 0x9d4edd, `Ring-${i + 1}`);
+                            nodes.push(p);
+                        }
+                        for (let i = 0; i < count; i++) {
+                            createLinkCable(nodes[i], nodes[(i + 1) % count], 0x9d4edd);
+                        }
+                        spawnPacket([...nodes, nodes[0]], 0x00f5d4, 0.005, true, 0);
+                    } else if (topo === 'mesh' || isCut) {
+                        setTicker(isCut ? "LINK CUT SIMULATED! Mesh automatically reroutes around the red broken link!" : "Full Mesh Topology: Every node connects directly to every other node.");
+                        const count = 5;
+                        for (let i = 0; i < count; i++) {
+                            const ang = (i / count) * Math.PI * 2;
+                            const p = new THREE.Vector3(Math.cos(ang) * 4.6, 0, Math.sin(ang) * 4.6);
+                            createComputerMesh(p, 0x00f5d4, `Mesh-${i + 1}`);
+                            nodes.push(p);
+                        }
+                        for (let i = 0; i < count; i++) {
+                            for (let j = i + 1; j < count; j++) {
+                                const broken = isCut && i === 0 && j === 2;
+                                createLinkCable(nodes[i], nodes[j], broken ? 0xff0044 : 0x00d2ff);
+                            }
+                        }
+                        if (isCut) {
+                            spawnPacket([nodes[0], nodes[1], nodes[2]], 0x00f5d4, 0.007, true, 0);
+                        } else {
+                            spawnPacket([nodes[0], nodes[2]], 0x00f5d4, 0.008, true, 0);
+                            spawnPacket([nodes[1], nodes[4]], 0xff007f, 0.008, true, 0.4);
+                        }
+                    } else if (topo === 'tree') {
+                        setTicker("Tree / Hybrid Topology: Hierarchical backbone connecting multiple Star switches.");
+                        const rootRtr = createRouterMesh(new THREE.Vector3(0, 0, -4), "Root Router");
+                        const sw1 = createSwitchMesh(new THREE.Vector3(-3.8, 0, -0.5), "Dept Switch A");
+                        const sw2 = createSwitchMesh(new THREE.Vector3(3.8, 0, -0.5), "Dept Switch B");
+                        createLinkCable(rootRtr.position, sw1.position, 0x9d4edd);
+                        createLinkCable(rootRtr.position, sw2.position, 0x9d4edd);
+                        const p1 = createComputerMesh(new THREE.Vector3(-5.5, 0, 3.2), 0x00d2ff, "PC-A1");
+                        const p2 = createComputerMesh(new THREE.Vector3(-2.2, 0, 3.2), 0x00d2ff, "PC-A2");
+                        const p3 = createComputerMesh(new THREE.Vector3(2.2, 0, 3.2), 0x00f5d4, "PC-B1");
+                        const p4 = createComputerMesh(new THREE.Vector3(5.5, 0, 3.2), 0x00f5d4, "PC-B2");
+                        createLinkCable(sw1.position, p1.position);
+                        createLinkCable(sw1.position, p2.position);
+                        createLinkCable(sw2.position, p3.position);
+                        createLinkCable(sw2.position, p4.position);
+                        spawnPacket([p1.position, sw1.position, rootRtr.position, sw2.position, p4.position], 0x00f5d4, 0.005, true, 0);
+                    } else {
+                        setTicker("Star Topology: All workstations connect to a central Switch.");
+                        const center = new THREE.Vector3(0, 0, 0);
+                        createSwitchMesh(center, "Central Switch");
+                        for (let i = 0; i < 5; i++) {
+                            const ang = (i / 5) * Math.PI * 2;
+                            const p = new THREE.Vector3(Math.cos(ang) * 4.8, 0, Math.sin(ang) * 4.8);
+                            createComputerMesh(p, 0x00d2ff, `PC-${i + 1}`);
+                            createLinkCable(p, center, 0x00d2ff);
+                            spawnPacket([p, center], 0x00f5d4, 0.007, true, i * 0.2);
+                        }
+                    }
+                    break;
+                }
+
+                case 'osi': {
+                    const expanded = subMode === 'explode';
+                    const gap = expanded ? 0.92 : 0.65;
+                    setTicker("Click ANY of the 7 OSI Layers to inspect its protocols! Watch Encapsulation flow down & up.");
+
+                    const senderX = -4.5;
+                    const receiverX = 4.5;
+                    const senderTops = [];
+                    const receiverTops = [];
+
+                    OSI_LAYERS_DATA.forEach((layer, idx) => {
+                        const y = (6 - idx) * gap + 0.4;
+
+                        // Sender Stack Slab
+                        const slabL = new THREE.Mesh(
+                            new THREE.BoxGeometry(3.2, 0.42, 2.2),
+                            new THREE.MeshStandardMaterial({ color: layer.color, metalness: 0.3, roughness: 0.3, emissive: layer.color, emissiveIntensity: 0.2 })
+                        );
+                        slabL.position.set(senderX, y, 0);
+                        sceneGroup.add(slabL);
+
+                        // Receiver Stack Slab
+                        const slabR = new THREE.Mesh(
+                            new THREE.BoxGeometry(3.2, 0.42, 2.2),
+                            new THREE.MeshStandardMaterial({ color: layer.color, metalness: 0.3, roughness: 0.3, emissive: layer.color, emissiveIntensity: 0.2 })
+                        );
+                        slabR.position.set(receiverX, y, 0);
+                        sceneGroup.add(slabR);
+
+                        const infoEn = `Protocols: ${layer.proto} — ${layer.role.en}`;
+                        const infoHi = `प्रोटोकॉल: ${layer.proto} — ${layer.role.hi}`;
+                        registerInteractive(slabL, `Layer ${layer.num}: ${layer.name}`, `लेयर ${layer.num}: ${layer.name}`, infoEn, infoHi);
+                        registerInteractive(slabR, `Layer ${layer.num}: ${layer.name}`, `लेयर ${layer.num}: ${layer.name}`, infoEn, infoHi);
+
+                        addFloatingLabel(new THREE.Vector3(0, y, 0), `L${layer.num}: ${layer.name}`, `L${layer.num}: ${layer.name}`, "text-white");
+
+                        senderTops.push(new THREE.Vector3(senderX, y, 1.3));
+                        receiverTops.unshift(new THREE.Vector3(receiverX, y, 1.3));
+                    });
+
+                    // Physical Wire connecting Layer 1
+                    createLinkCable(new THREE.Vector3(senderX, 0.1, 0), new THREE.Vector3(receiverX, 0.1, 0), 0xffbe0b);
+
+                    // Full Encapsulation -> Wire -> Decapsulation Packet Path
+                    const fullPath = [
+                        ...senderTops,
+                        new THREE.Vector3(senderX, 0.1, 0),
+                        new THREE.Vector3(receiverX, 0.1, 0),
+                        ...receiverTops
+                    ];
+                    spawnPacket(fullPath, 0x00f5d4, 0.0035, true, 0);
+                    break;
+                }
+
+                case 'tcpip': {
+                    const compare = subMode === 'compare';
+                    setTicker(compare ? "Side-by-Side Mapping: 4-Layer TCP/IP Stack vs 7-Layer OSI Model" : "4-Layer TCP/IP Architecture powering the real Internet");
+
+                    const tcpLayers = [
+                        { name: "4. Application Layer", y: 3.6, h: 1.1, color: 0xff007f, descEn: "HTTP, HTTPS, DNS, SMTP, FTP, SSH", descHi: "HTTP, HTTPS, DNS, SMTP, FTP, SSH" },
+                        { name: "3. Transport Layer", y: 2.3, h: 0.85, color: 0x00b4d8, descEn: "TCP (Reliable) & UDP (Fast)", descHi: "TCP (भरोसेमंद) और UDP (तेज़)" },
+                        { name: "2. Internet Layer", y: 1.3, h: 0.85, color: 0x00f5d4, descEn: "IPv4, IPv6, ICMP, Routing", descHi: "IPv4, IPv6, ICMP और राउटिंग" },
+                        { name: "1. Network Access Layer", y: 0.35, h: 0.85, color: 0xffbe0b, descEn: "Ethernet, Wi-Fi, MAC, Physical Cables", descHi: "Ethernet, Wi-Fi, MAC और केबल" }
+                    ];
+
+                    const xPos = compare ? -2.8 : 0;
+                    tcpLayers.forEach(l => {
+                        const box = new THREE.Mesh(
+                            new THREE.BoxGeometry(3.8, l.h, 2.4),
+                            new THREE.MeshStandardMaterial({ color: l.color, emissive: l.color, emissiveIntensity: 0.25 })
+                        );
+                        box.position.set(xPos, l.y, 0);
+                        sceneGroup.add(box);
+                        registerInteractive(box, l.name, l.name, l.descEn, l.descHi);
+                        addFloatingLabel(new THREE.Vector3(xPos, l.y, 1.3), l.name, l.name, "text-white");
+                    });
+
+                    if (compare) {
+                        OSI_LAYERS_DATA.forEach((layer, idx) => {
+                            const y = (6 - idx) * 0.62 + 0.35;
+                            const slab = new THREE.Mesh(
+                                new THREE.BoxGeometry(3.2, 0.42, 2.0),
+                                new THREE.MeshStandardMaterial({ color: layer.color, transparent: true, opacity: 0.85 })
+                            );
+                            slab.position.set(2.8, y, 0);
+                            sceneGroup.add(slab);
+                            addFloatingLabel(new THREE.Vector3(2.8, y, 1.1), `OSI L${layer.num}: ${layer.name.split(' ')[0]}`, null, "text-cyan-200");
+                        });
+                    }
+
+                    spawnPacket([
+                        new THREE.Vector3(xPos, 4.3, 1.4),
+                        new THREE.Vector3(xPos, 0.2, 1.4),
+                        new THREE.Vector3(xPos, 4.3, 1.4)
+                    ], 0x00f5d4, 0.006, true, 0);
+                    break;
+                }
+
+                case 'protocols': {
+                    const mode = subMode || 'tcp';
+                    const client = new THREE.Vector3(-4.8, 0, 0);
+                    const server = new THREE.Vector3(4.8, 0, 0);
+                    createComputerMesh(client, 0x00d2ff, "Client Browser", "क्लाइंट");
+                    createServerMesh(server, mode === 'dns_dhcp' ? "DNS / DHCP Server" : "Web Server", "सर्वर");
+                    createLinkCable(client, server, mode === 'https' ? 0x00f5d4 : 0x00d2ff);
+
+                    if (mode === 'udp') {
+                        setTicker("UDP Stream: Continuous high-speed packets with NO handshake or retransmission wait!");
+                        for (let i = 0; i < 6; i++) {
+                            spawnPacket([client, server], 0xffbe0b, 0.014, true, i * 0.16);
+                        }
+                    } else if (mode === 'https') {
+                        setTicker("HTTPS (TLS Encrypted): Green cryptographic shield protects all web data!");
+                        const shield = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.65, 0.65, 9.2, 18, 1, true),
+                            new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.18, side: THREE.DoubleSide })
+                        );
+                        shield.rotation.z = Math.PI / 2;
+                        shield.position.y = 0.35;
+                        sceneGroup.add(shield);
+                        spawnPacket([client, server, client], 0x00f5d4, 0.006, true, 0);
+                    } else if (mode === 'dns_dhcp') {
+                        setTicker("DNS Query: 'What is the IP of google.com?' -> DNS Reply: '142.250.190.46'");
+                        spawnPacket([client, server], 0x9d4edd, 0.007, true, 0);
+                        spawnPacket([server, client], 0x00f5d4, 0.007, true, 0.5);
+                    } else {
+                        setTicker("TCP 3-Way Handshake: 1. SYN -> 2. SYN-ACK -> 3. ACK + Reliable Data!");
+                        spawnPacket([client, server], 0x00d2ff, 0.007, true, 0);
+                        spawnPacket([server, client], 0x9d4edd, 0.007, true, 0.33);
+                        spawnPacket([client, server], 0x00f5d4, 0.007, true, 0.66);
+                    }
+                    break;
+                }
+
+                case 'ip': {
+                    const mode = subMode || 'dhcp_assign';
+                    const rtr = new THREE.Vector3(0, 0, -1.2);
+                    const wan = new THREE.Vector3(0, 0, -5.5);
+                    const d1 = new THREE.Vector3(-4.5, 0, 3.2);
+                    const d2 = new THREE.Vector3(0, 0, 4.2);
+                    const d3 = new THREE.Vector3(4.5, 0, 3.2);
+
+                    createRouterMesh(rtr, "Gateway Router (192.168.1.1)", "गेटवे (192.168.1.1)");
+                    createServerMesh(wan, mode === 'ipv6' ? "IPv6 Cloud (2001:db8::1)" : "Public Internet (8.8.8.8)", "पब्लिक इंटरनेट");
+                    createComputerMesh(d1, 0x00d2ff, mode === 'ipv6' ? "2001:db8::10" : "192.168.1.10");
+                    createComputerMesh(d2, 0x00f5d4, mode === 'ipv6' ? "2001:db8::11" : "192.168.1.11");
+                    createComputerMesh(d3, 0x9d4edd, mode === 'ipv6' ? "2001:db8::12" : "192.168.1.12");
+
+                    createLinkCable(d1, rtr);
+                    createLinkCable(d2, rtr);
+                    createLinkCable(d3, rtr);
+                    createLinkCable(rtr, wan, 0x9d4edd);
+
+                    if (mode === 'nat') {
+                        setTicker("NAT Translation: Private IPs (192.168.1.x) translated to Public IP (203.0.113.5) at Router!");
+                        spawnPacket([d1, rtr], 0x00d2ff, 0.007, true, 0);
+                        spawnPacket([rtr, wan], 0xff007f, 0.007, true, 0.5);
+                    } else if (mode === 'ipv6') {
+                        setTicker("IPv6 128-bit Addressing: Every device gets a globally unique hexadecimal IPv6 address!");
+                        spawnPacket([d2, rtr, wan], 0x00f5d4, 0.006, true, 0);
+                    } else {
+                        setTicker("DHCP DORA Process: Router leases dynamic IP addresses (192.168.1.10 - .12) to clients!");
+                        spawnPacket([rtr, d1], 0x00f5d4, 0.007, true, 0);
+                        spawnPacket([rtr, d2], 0x00f5d4, 0.007, true, 0.3);
+                        spawnPacket([rtr, d3], 0x00f5d4, 0.007, true, 0.6);
+                    }
+                    break;
+                }
+
+                case 'subnetting': {
+                    const prefix = subMode === 'slash28' ? 28 : subMode === 'slash26' ? 26 : 24;
+                    const slider = document.getElementById('cidr-slider');
+                    if (slider && parseInt(slider.value) !== prefix) {
+                        slider.value = prefix;
+                        updateSubnetLab(prefix, false);
+                    }
+
+                    const subnetCount = prefix >= 28 ? 4 : prefix >= 26 ? 2 : 1;
+                    const colors = [0x00d2ff, 0x00f5d4, 0x9d4edd, 0xffbe0b];
+                    setTicker(`CIDR /${prefix}: Dividing IP space into ${subnetCount} isolated Subnet Group(s)`);
+
+                    const coreRtr = new THREE.Vector3(0, 0, -4);
+                    createRouterMesh(coreRtr, `Subnet Router (/${prefix})`, `सबनेट राउटर (/${prefix})`);
+
+                    for (let s = 0; s < subnetCount; s++) {
+                        const xCenter = (s - (subnetCount - 1) / 2) * (10 / subnetCount);
+                        const swPos = new THREE.Vector3(xCenter, 0, -0.5);
+                        createSwitchMesh(swPos, `Subnet #${s + 1}`);
+                        createLinkCable(coreRtr, swPos, colors[s % colors.length]);
+
+                        const pcA = new THREE.Vector3(xCenter - 0.9, 0, 3.2);
+                        const pcB = new THREE.Vector3(xCenter + 0.9, 0, 3.2);
+                        createComputerMesh(pcA, colors[s % colors.length], `S${s + 1}-H1`);
+                        createComputerMesh(pcB, colors[s % colors.length], `S${s + 1}-H2`);
+                        createLinkCable(swPos, pcA, colors[s % colors.length]);
+                        createLinkCable(swPos, pcB, colors[s % colors.length]);
+
+                        spawnPacket([pcA, swPos, pcB], colors[s % colors.length], 0.007, true, s * 0.25);
+                    }
+                    break;
+                }
+
+                case 'arp': {
+                    setTicker("ARP Broadcast: PC-A asks 'Who has 192.168.1.20?' -> PC-B replies with MAC 'AA:BB:CC:22'");
+                    const sw = new THREE.Vector3(0, 0, 0);
+                    const pcA = new THREE.Vector3(-4.5, 0, 2.5);
+                    const pcB = new THREE.Vector3(4.5, 0, 2.5);
+                    const pcC = new THREE.Vector3(0, 0, -4.2);
+
+                    createSwitchMesh(sw, "LAN Switch");
+                    createComputerMesh(pcA, 0x00d2ff, "PC-A (.10) [Sender]", "PC-A (.10)");
+                    createComputerMesh(pcB, 0x00f5d4, "PC-B (.20) [Target]", "PC-B (.20)");
+                    createComputerMesh(pcC, 0x64748b, "PC-C (.30) [Ignores]", "PC-C (.30)");
+
+                    createLinkCable(pcA, sw);
+                    createLinkCable(pcB, sw);
+                    createLinkCable(pcC, sw);
+
+                    // ARP Request Broadcast to ALL
+                    spawnPacket([pcA, sw, pcB], 0xffbe0b, 0.007, true, 0);
+                    spawnPacket([sw, pcC], 0xffbe0b, 0.011, true, 0.25);
+                    // Unicast ARP Reply back from PC-B
+                    spawnPacket([pcB, sw, pcA], 0x00f5d4, 0.007, true, 0.55);
+                    break;
+                }
+
+                case 'switching': {
+                    const isVlan = subMode === 'vlan';
+                    setTicker(isVlan ? "VLAN 10 (Blue) & VLAN 20 (Purple) are logically isolated on the SAME Switch!" : "MAC Table Learning: Switch learns ports and forwards frames without flooding!");
+                    const sw = new THREE.Vector3(0, 0, 0);
+                    createSwitchMesh(sw, isVlan ? "VLAN-Aware Switch" : "Managed Switch");
+
+                    const p1 = new THREE.Vector3(-4.8, 0, -2.5);
+                    const p2 = new THREE.Vector3(-4.8, 0, 2.8);
+                    const p3 = new THREE.Vector3(4.8, 0, -2.5);
+                    const p4 = new THREE.Vector3(4.8, 0, 2.8);
+
+                    createComputerMesh(p1, 0x00d2ff, isVlan ? "VLAN 10 - HR1" : "Port 1 (MAC:01)");
+                    createComputerMesh(p2, isVlan ? 0x9d4edd : 0x00d2ff, isVlan ? "VLAN 20 - Guest1" : "Port 2 (MAC:02)");
+                    createComputerMesh(p3, 0x00d2ff, isVlan ? "VLAN 10 - HR2" : "Port 3 (MAC:03)");
+                    createComputerMesh(p4, isVlan ? 0x9d4edd : 0x00d2ff, isVlan ? "VLAN 20 - Guest2" : "Port 4 (MAC:04)");
+
+                    createLinkCable(p1, sw, 0x00d2ff);
+                    createLinkCable(p2, sw, isVlan ? 0x9d4edd : 0x00d2ff);
+                    createLinkCable(p3, sw, 0x00d2ff);
+                    createLinkCable(p4, sw, isVlan ? 0x9d4edd : 0x00d2ff);
+
+                    spawnPacket([p1, sw, p3], 0x00d2ff, 0.007, true, 0);
+                    if (isVlan) {
+                        spawnPacket([p2, sw, p4], 0x9d4edd, 0.007, true, 0.45);
+                    }
+                    break;
+                }
+
+                case 'routing': {
+                    const broken = subMode === 'link_down';
+                    setTicker(broken ? "PRIMARY LINK DOWN! Dynamic OSPF routing instantly switches packets via R2 -> R4!" : "OSPF Link-State Routing: Packets take lowest-cost path (R1 -> R3 -> Destination)");
+
+                    const src = new THREE.Vector3(-6, 0, 0);
+                    const r1 = new THREE.Vector3(-2.2, 0, 0);
+                    const r2 = new THREE.Vector3(0, 0, 3.5);
+                    const r3 = new THREE.Vector3(2.2, 0, -2.2);
+                    const dst = new THREE.Vector3(6, 0, 0);
+
+                    createComputerMesh(src, 0x00d2ff, "Source Net");
+                    createRouterMesh(r1, "Router R1");
+                    createRouterMesh(r2, "Router R2 (Backup)");
+                    createRouterMesh(r3, "Router R3 (Fast)");
+                    createServerMesh(dst, "Destination Net");
+
+                    createLinkCable(src, r1, 0x00d2ff);
+                    createLinkCable(r1, r3, broken ? 0xff0044 : 0x00f5d4);
+                    createLinkCable(r3, dst, broken ? 0xff0044 : 0x00f5d4);
+                    createLinkCable(r1, r2, 0x9d4edd);
+                    createLinkCable(r2, dst, 0x9d4edd);
+
+                    if (broken) {
+                        spawnPacket([src, r1, r2, dst], 0x9d4edd, 0.006, true, 0);
+                    } else {
+                        spawnPacket([src, r1, r3, dst], 0x00f5d4, 0.007, true, 0);
+                    }
+                    break;
+                }
+
+                case 'wireless': {
+                    const band = subMode || 'band5';
+                    const maxR = band === 'band24' ? 6.8 : band === 'band6' ? 3.6 : 5.0;
+                    const color = band === 'band24' ? 0xffbe0b : band === 'band6' ? 0xff007f : 0x00f5d4;
+                    const speed = band === 'band24' ? 0.005 : band === 'band6' ? 0.015 : 0.01;
+
+                    setTicker(band === 'band24' ? "2.4 GHz: Long wall-penetrating range, moderate speed" : band === 'band6' ? "6 GHz (Wi-Fi 6E/7): Ultra-wide channels, multi-gigabit speed!" : "5 GHz: Balanced high-speed wireless communication");
+
+                    const apPos = new THREE.Vector3(0, 0, 0);
+                    createRouterMesh(apPos, `Wi-Fi AP (${band === 'band24' ? '2.4 GHz' : band === 'band6' ? '6 GHz' : '5 GHz'})`);
+
+                    const d1 = new THREE.Vector3(-3.2, 0, 2.2);
+                    const d2 = new THREE.Vector3(3.4, 0, -2.0);
+                    const d3 = new THREE.Vector3(5.6, 0, 3.0);
+                    createComputerMesh(d1, color, "Laptop 1");
+                    createComputerMesh(d2, color, "Laptop 2");
+                    createComputerMesh(d3, band === 'band24' ? color : 0x475569, band === 'band24' ? "Far IoT (Connected)" : "Far IoT (Out of 5/6GHz Range)");
+
+                    // Animated expanding RF rings
+                    const rings = [];
+                    for (let i = 0; i < 3; i++) {
+                        const ring = new THREE.Mesh(
+                            new THREE.RingGeometry(0.4, 0.52, 48),
+                            new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+                        );
+                        ring.rotation.x = Math.PI / 2;
+                        ring.position.y = 0.45;
+                        sceneGroup.add(ring);
+                        rings.push({ mesh: ring, phase: i / 3 });
+                    }
+
+                    dynamicUpdaters.push((dt) => {
+                        rings.forEach(r => {
+                            r.phase = (r.phase + dt * (band === 'band6' ? 0.6 : 0.35)) % 1;
+                            const s = 1 + r.phase * (maxR * 2);
+                            r.mesh.scale.set(s, s, 1);
+                            r.mesh.material.opacity = (1 - r.phase) * 0.7;
+                        });
+                    });
+
+                    spawnPacket([apPos, d1, apPos], color, speed, true, 0);
+                    spawnPacket([apPos, d2, apPos], color, speed, true, 0.4);
+                    if (band === 'band24') spawnPacket([apPos, d3, apPos], color, speed, true, 0.7);
+                    break;
+                }
+
+                case 'security': {
+                    const isVpn = subMode === 'vpn';
+                    setTicker(isVpn ? "Encrypted VPN Tunnel Active: Traffic shielded across untrusted public Internet!" : "Next-Gen Firewall: Inspecting packets -> Blocking red attacks, allowing green traffic!");
+
+                    const user = new THREE.Vector3(-5.5, 0, 0);
+                    const wallPos = new THREE.Vector3(-1.2, 0, 0);
+                    const srv = new THREE.Vector3(5.2, 0, 0);
+
+                    createComputerMesh(user, 0x00d2ff, "User Device");
+                    createServerMesh(srv, "Protected Bank Server");
+                    createLinkCable(user, srv, 0x00f5d4);
+
+                    // Glowing Firewall Barrier
+                    const firewallWall = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.28, 3.2, 5.5),
+                        new THREE.MeshStandardMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.35, emissive: 0x00d2ff, emissiveIntensity: 0.4 })
+                    );
+                    firewallWall.position.set(wallPos.x, 1.6, 0);
+                    sceneGroup.add(firewallWall);
+                    addFloatingLabel(new THREE.Vector3(wallPos.x, 3.5, 0), "FIREWALL SHIELD", "फायरवॉल सुरक्षा", "text-cyan-300");
+
+                    if (isVpn) {
+                        const tunnel = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.75, 0.75, 10.2, 20, 1, true),
+                            new THREE.MeshBasicMaterial({ color: 0x9d4edd, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+                        );
+                        tunnel.rotation.z = Math.PI / 2;
+                        tunnel.position.set(0, 0.4, 0);
+                        sceneGroup.add(tunnel);
+                    }
+
+                    // Safe Green Packets passing through Firewall
+                    spawnPacket([user, srv], 0x00f5d4, 0.006, true, 0);
+                    // Malicious Red Attack Packets blocked at Firewall
+                    const attacker = new THREE.Vector3(-5.2, 0, 2.5);
+                    createComputerMesh(attacker, 0xff0044, "Attacker / Malware", "हैकर (Attacker)");
+                    spawnPacket([attacker, new THREE.Vector3(wallPos.x - 0.3, 0, 1.2)], 0xff0044, 0.009, true, 0.2);
+                    break;
+                }
+
+                case 'internet': {
+                    const isCdn = subMode === 'step_cdn';
+                    setTicker(isCdn ? "Step 2: Browser fetches webpage rapidly from nearby Edge CDN & Cloud Data Center!" : "Step 1: Browser queries DNS Root/Resolver to translate 'networld3d.com' -> IP");
+
+                    const browser = new THREE.Vector3(-5.5, 0, 2);
+                    const dns = new THREE.Vector3(-1.5, 0, -3.5);
+                    const cdn = new THREE.Vector3(1.5, 0, 2.5);
+                    const cloud = new THREE.Vector3(5.8, 0, -2.5);
+
+                    createComputerMesh(browser, 0x00d2ff, "User Browser");
+                    createServerMesh(dns, "DNS Server (Port 53)");
+                    createRouterMesh(cdn, "Nearby Edge CDN");
+                    createServerMesh(cloud, "Origin Data Center");
+
+                    createLinkCable(browser, dns, 0x9d4edd);
+                    createLinkCable(browser, cdn, 0x00f5d4);
+                    createLinkCable(cdn, cloud, 0x00d2ff);
+
+                    if (isCdn) {
+                        spawnPacket([browser, cdn, cloud, cdn, browser], 0x00f5d4, 0.005, true, 0);
+                    } else {
+                        spawnPacket([browser, dns, browser], 0x9d4edd, 0.007, true, 0);
+                    }
+                    break;
+                }
+
+                case 'diagnostics': {
+                    const isJitter = subMode === 'jitter';
+                    setTicker(isJitter ? "High Jitter & Packet Loss: Notice packets arriving unevenly or vanishing mid-way!" : "ICMP Ping & Traceroute: Measuring hop-by-hop Round-Trip Time (RTT = 14ms)");
+
+                    const p1 = new THREE.Vector3(-5.5, 0, 0);
+                    const h1 = new THREE.Vector3(-1.8, 0, 0);
+                    const h2 = new THREE.Vector3(1.8, 0, 0);
+                    const dst = new THREE.Vector3(5.5, 0, 0);
+
+                    createComputerMesh(p1, 0x00d2ff, "Admin PC (ping)");
+                    createRouterMesh(h1, "Hop 1 (4ms)");
+                    createRouterMesh(h2, "Hop 2 (9ms)");
+                    createServerMesh(dst, "Target Server (14ms)");
+
+                    createLinkCable(p1, h1);
+                    createLinkCable(h1, h2);
+                    createLinkCable(h2, dst);
+
+                    if (isJitter) {
+                        spawnPacket([p1, h1, h2, dst], 0xffbe0b, 0.004, true, 0);
+                        spawnPacket([p1, h1, h2, dst], 0xff007f, 0.011, true, 0.35);
+                        // Dropped packet stopping at Hop 2
+                        spawnPacket([p1, h1, h2], 0xff0044, 0.008, true, 0.7);
+                    } else {
+                        spawnPacket([p1, h1, h2, dst, h2, h1, p1], 0x00f5d4, 0.006, true, 0);
+                    }
+                    break;
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 5 REAL-LIFE SCENARIO SIMULATIONS
+         * ============================================================================
+         */
+        function launchScenario(type) {
+            closeScenarioModal();
+            currentView = 'scenario';
+
+            document.getElementById('home-hero-overlay').classList.add('hidden');
+            document.getElementById('scene-hud-top').classList.remove('hidden');
+            document.getElementById('learning-panel').classList.add('hidden');
+
+            const badge = document.getElementById('hud-module-badge');
+            const title = document.getElementById('hud-scene-title');
+            const subCtrl = document.getElementById('scene-subcontrols');
+            subCtrl.innerHTML = `<button onclick="navigateTo('mod1')" class="px-3 py-1 rounded-lg bg-cyan-500 text-navy-950 text-xs font-bold">Back to Curriculum</button>`;
+
+            if (type === 'message') {
+                badge.textContent = "SCENARIO 01";
+                title.textContent = currentLang === 'hi' ? "रियल-लाइफ: मैसेज भेजना" : "Scenario 1: Sending a Message";
+                buildModuleScene('fundamentals', 'lan');
+                setTicker("Message 'Hello!' -> Encapsulated into Frame -> Switched -> Routed -> Delivered to Friend!");
+            } else if (type === 'website') {
+                badge.textContent = "SCENARIO 02";
+                title.textContent = currentLang === 'hi' ? "रियल-लाइफ: वेबसाइट खोलना" : "Scenario 2: Opening a Website";
+                buildModuleScene('internet', 'step_cdn');
+                setTicker("Typing URL -> DNS resolves IP -> TLS Handshake -> HTTPS GET -> Server sends HTML/CSS/JS!");
+            } else if (type === 'wifi') {
+                badge.textContent = "SCENARIO 03";
+                title.textContent = currentLang === 'hi' ? "रियल-लाइफ: Wi-Fi कनेक्शन" : "Scenario 3: Connecting to Wi-Fi";
+                buildModuleScene('wireless', 'band5');
+                setTicker("1. SSID Beacon -> 2. WPA3 Authentication -> 3. DHCP IP Assignment -> 4. Online!");
+            } else if (type === 'failure') {
+                badge.textContent = "SCENARIO 04";
+                title.textContent = currentLang === 'hi' ? "रियल-लाइफ: नेटवर्क फेलियर" : "Scenario 4: Network Failure & Reroute";
+                buildModuleScene('routing', 'link_down');
+                setTicker("Alert: Primary fiber link severed! OSPF converges in milliseconds to restore traffic via backup path.");
+            } else if (type === 'transfer') {
+                badge.textContent = "SCENARIO 05";
+                title.textContent = currentLang === 'hi' ? "रियल-लाइफ: डेटा पैकेट्स में टूटना" : "Scenario 5: Large File Packetization";
+                buildModuleScene('protocols', 'tcp');
+                setTicker("100MB Video split into Seq #1, #2, #3, #4 TCP packets -> Transmitted -> Reassembled in order!");
+            }
+        }
+
+        /**
+         * ============================================================================
+         * ANIMATION LOOP & PLAYBACK CONTROLS
+         * ============================================================================
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const shouldAdvance = isPlaying || stepTrigger;
+            if (shouldAdvance) {
+                const speedMult = isSlowMo ? 0.3 : 1.0;
+                const dt = 0.016 * speedMult;
+                simClock += dt;
+
+                // Subtle idle rotation on homepage
+                if (currentView === 'home' && !isDragging) {
+                    camTheta += 0.0018 * speedMult;
+                    updateCameraPosition();
+                }
+
+                // Update dynamic scene effects (e.g., Wi-Fi wave expansion)
+                dynamicUpdaters.forEach(fn => fn(dt));
+
+                // Move all animated data packets along their 3D paths
+                activePackets.forEach(pkt => {
+                    pkt.t += pkt.speed * speedMult;
+                    if (pkt.t >= 1) {
+                        pkt.t = pkt.loop ? 0 : 1;
+                    }
+
+                    const totalSegs = pkt.points.length - 1;
+                    if (totalSegs > 0) {
+                        const scaled = pkt.t * totalSegs;
+                        const segIdx = Math.min(Math.floor(scaled), totalSegs - 1);
+                        const segT = scaled - segIdx;
+                        pkt.mesh.position.lerpVectors(pkt.points[segIdx], pkt.points[segIdx + 1], segT);
+                    }
+                });
+
+                stepTrigger = false;
+            }
+
+            updateFloatingLabels();
+            renderer.render(scene, camera);
+        }
+
+        function togglePlayPause() {
+            isPlaying = !isPlaying;
+            const icon = document.getElementById('play-pause-icon');
+            const label = document.getElementById('play-pause-label');
+            icon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
+            label.textContent = isPlaying ? UI_STRINGS[currentLang].pauseBtn : UI_STRINGS[currentLang].playBtn;
+        }
+
+        function toggleSlowMotion() {
+            isSlowMo = !isSlowMo;
+            const btn = document.getElementById('btn-slow-mo');
+            btn.classList.toggle('bg-purple-600', isSlowMo);
+            btn.classList.toggle('text-white', isSlowMo);
+        }
+
+        function stepSimulation() {
+            isPlaying = false;
+            document.getElementById('play-pause-icon').className = 'fas fa-play';
+            document.getElementById('play-pause-label').textContent = UI_STRINGS[currentLang].playBtn;
+            stepTrigger = true;
+        }
+
+        function replaySimulation() {
+            activePackets.forEach((pkt, idx) => {
+                pkt.t = (idx * 0.15) % 1;
+            });
+            isPlaying = true;
+            document.getElementById('play-pause-icon').className = 'fas fa-pause';
+            document.getElementById('play-pause-label').textContent = UI_STRINGS[currentLang].pauseBtn;
+        }
+
+        /**
+         * ============================================================================
+         * NAVIGATION, BILINGUAL RENDERING & INTERACTIVE SUBNETTING LAB
+         * ============================================================================
+         */
+        function renderSidebar() {
+            const list = document.getElementById('module-nav-list');
+            list.innerHTML = '';
+
+            // Home button
+            const homeActive = currentView === 'home';
+            const homeBtn = document.createElement('button');
+            homeBtn.onclick = () => navigateTo('home');
+            homeBtn.className = `w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 transition ${homeActive ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-navy-800/70'}`;
+            homeBtn.innerHTML = `<i class="fas fa-home w-4 text-center text-cyan-400"></i><span>${currentLang === 'hi' ? 'होम (Virtual Lab)' : 'Home Lab'}</span>`;
+            list.appendChild(homeBtn);
+
+            // 15 Modules
+            MODULES.forEach(mod => {
+                const isActive = currentView === mod.id;
+                const isDone = completedModules.has(mod.id);
+                const btn = document.createElement('button');
+                btn.onclick = () => navigateTo(mod.id);
+                btn.className = `w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2 transition ${isActive ? 'bg-gradient-to-r from-cyan-500/25 to-purple-500/25 text-white border border-cyan-400/50 shadow' : 'text-slate-300 hover:bg-navy-800/70'}`;
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2.5 truncate">
+                        <span class="font-mono text-[10px] ${isActive ? 'text-cyan-300' : 'text-slate-500'}">${mod.num}</span>
+                        <i class="fas ${mod.icon} w-4 text-center ${isActive ? 'text-cyan-400' : 'text-slate-400'}"></i>
+                        <span class="truncate">${mod.title[currentLang]}</span>
+                    </div>
+                    ${isDone ? '<i class="fas fa-check-circle text-emerald-400 text-xs flex-shrink-0"></i>' : ''}
+                `;
+                list.appendChild(btn);
+            });
+
+            updateGlobalProgress();
+        }
+
+        function navigateTo(viewId) {
+            currentView = viewId;
+            currentTopicIndex = 0;
+            closeInspector();
+
+            // Close mobile sidebar if open
+            const sb = document.getElementById('sidebar');
+            if (!sb.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+
+            if (viewId === 'home') {
+                document.getElementById('home-hero-overlay').classList.remove('hidden');
+                document.getElementById('scene-hud-top').classList.add('hidden');
+                document.getElementById('learning-panel').classList.add('hidden');
+                buildHomeScene();
+            } else {
+                const mod = MODULES.find(m => m.id === viewId);
+                if (!mod) return;
+
+                document.getElementById('home-hero-overlay').classList.add('hidden');
+                document.getElementById('scene-hud-top').classList.remove('hidden');
+                document.getElementById('learning-panel').classList.remove('hidden');
+
+                // Update 3D HUD Header
+                document.getElementById('hud-module-badge').textContent = `MOD ${mod.num}`;
+                document.getElementById('hud-scene-title').textContent = mod.title[currentLang];
+
+                // Build Sub-controls inside 3D Scene
+                const subContainer = document.getElementById('scene-subcontrols');
+                subContainer.innerHTML = '';
+                const defaultSub = mod.subControls && mod.subControls.length > 0 ? mod.subControls[0].id : '';
+
+                if (mod.subControls) {
+                    mod.subControls.forEach((sc, i) => {
+                        const btn = document.createElement('button');
+                        btn.textContent = sc.label[currentLang];
+                        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${i === 0 ? 'bg-cyan-500 text-navy-950' : 'text-slate-300 hover:bg-navy-800'}`;
+                        btn.onclick = () => {
+                            Array.from(subContainer.children).forEach(c => {
+                                c.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-300 hover:bg-navy-800';
+                            });
+                            btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-cyan-500 text-navy-950';
+                            buildModuleScene(mod.sceneType, sc.id);
+                        };
+                        subContainer.appendChild(btn);
+                    });
+                }
+
+                // Show Subnet Calculator only for Module 8
+                const subnetWidget = document.getElementById('subnet-lab-widget');
+                if (mod.id === 'mod8') {
+                    subnetWidget.classList.remove('hidden');
+                    updateSubnetLab(24, false);
+                } else {
+                    subnetWidget.classList.add('hidden');
+                }
+
+                renderLearningPanel(mod);
+                buildModuleScene(mod.sceneType, defaultSub);
+            }
+
+            renderSidebar();
+            setTimeout(onWindowResize, 50);
+        }
+
+        function navigateRelative(delta) {
+            const idx = MODULES.findIndex(m => m.id === currentView);
+            if (idx === -1) return;
+            const nextIdx = idx + delta;
+            if (nextIdx < 0) navigateTo('home');
+            else if (nextIdx < MODULES.length) navigateTo(MODULES[nextIdx].id);
+        }
+
+        function renderLearningPanel(mod) {
+            document.getElementById('panel-level-badge').textContent = mod.level[currentLang];
+            document.getElementById('panel-module-title').textContent = `${mod.num}. ${mod.title[currentLang]}`;
+
+            // Complete button state
+            const compBtn = document.getElementById('btn-mark-complete');
+            const isDone = completedModules.has(mod.id);
+            compBtn.innerHTML = isDone
+                ? `<i class="fas fa-check-circle text-emerald-400"></i><span class="text-emerald-300">${UI_STRINGS[currentLang].completedBadge}</span>`
+                : `<i class="far fa-check-circle"></i><span>${UI_STRINGS[currentLang].markComplete}</span>`;
+
+            // Topic Pills
+            const topicPills = document.getElementById('topic-pills');
+            topicPills.innerHTML = '';
+            mod.topics.forEach((t, idx) => {
+                const pill = document.createElement('button');
+                pill.textContent = t.name[currentLang];
+                pill.className = `px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition ${idx === currentTopicIndex ? 'bg-purple-600 text-white' : 'bg-navy-800 text-slate-400 hover:text-white'}`;
+                pill.onclick = () => {
+                    currentTopicIndex = idx;
+                    renderLearningPanel(mod);
+                };
+                topicPills.appendChild(pill);
+            });
+
+            // 7-Step Pedagogical Cards
+            const topic = mod.topics[currentTopicIndex] || mod.topics[0];
+            const data = topic.content[currentLang];
+            const s = UI_STRINGS[currentLang];
+
+            const cards = [
+                { title: s.step1, text: data.what, icon: 'fa-lightbulb', border: 'border-cyan-500/30', color: 'text-cyan-400' },
+                { title: s.step2, text: data.why, icon: 'fa-question-circle', border: 'border-purple-500/30', color: 'text-purple-400' },
+                { title: s.step3, text: data.how, icon: 'fa-cogs', border: 'border-blue-500/30', color: 'text-blue-400' },
+                { title: s.step4, text: data.anim, icon: 'fa-cube', border: 'border-emerald-500/30', color: 'text-emerald-400' },
+                { title: s.step5, text: data.example, icon: 'fa-globe', border: 'border-amber-500/30', color: 'text-amber-400' },
+                { title: s.step6, text: data.explore, icon: 'fa-hand-pointer', border: 'border-pink-500/30', color: 'text-pink-400' },
+                { title: s.step7, text: data.review, icon: 'fa-bookmark', border: 'border-cyan-400/50 bg-cyan-950/30', color: 'text-cyan-300' }
+            ];
+
+            const container = document.getElementById('lesson-cards-container');
+            container.innerHTML = cards.map(c => `
+                <div class="p-3.5 rounded-2xl bg-navy-950/75 border ${c.border}">
+                    <h4 class="text-xs font-bold ${c.color} flex items-center gap-2 mb-1">
+                        <i class="fas ${c.icon}"></i>
+                        <span>${c.title}</span>
+                    </h4>
+                    <p class="text-xs sm:text-[13px] text-slate-200 leading-relaxed">${c.text}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('lesson-scroll-area').scrollTop = 0;
+        }
+
+        function updateSubnetLab(prefixVal, rebuild3D = true) {
+            const p = parseInt(prefixVal);
+            document.getElementById('cidr-badge').textContent = `/${p}`;
+            document.getElementById('cidr-val-display').textContent = `/${p}`;
+
+            // Build 32-bit visual binary string
+            let netBits = '';
+            let hostBits = '';
+            let maskOctets = [];
+            for (let i = 0; i < 32; i++) {
+                if (i > 0 && i % 8 === 0) {
+                    if (i <= p) netBits += '.';
+                    else hostBits += '.';
+                }
+                if (i < p) netBits += '1';
+                else hostBits += '0';
+            }
+
+            // Calculate dotted decimal subnet mask
+            for (let o = 0; o < 4; o++) {
+                const bitsInOctet = Math.max(0, Math.min(8, p - o * 8));
+                const val = bitsInOctet === 0 ? 0 : 256 - Math.pow(2, 8 - bitsInOctet);
+                maskOctets.push(val);
+            }
+
+            const hostCount = Math.pow(2, 32 - p) - 2;
+            document.getElementById('binary-bits-display').innerHTML = `
+                <span class="text-cyan-400 font-bold" title="Network Bits">${netBits}</span><span class="text-amber-400 font-bold" title="Host Bits">${hostBits}</span>
+                <div class="text-[10px] text-slate-400 mt-1">Cyan = Network Bits (${p}) | Amber = Host Bits (${32 - p})</div>
+            `;
+            document.getElementById('subnet-mask-out').textContent = maskOctets.join('.');
+            document.getElementById('usable-hosts-out').textContent = hostCount.toLocaleString();
+
+            if (rebuild3D && currentView === 'mod8') {
+                const mode = p >= 28 ? 'slash28' : p >= 26 ? 'slash26' : 'slash24';
+                buildModuleScene('subnetting', mode);
+            }
+        }
+
+        function toggleModuleComplete() {
+            if (currentView === 'home' || currentView === 'scenario') return;
+            if (completedModules.has(currentView)) {
+                completedModules.delete(currentView);
+            } else {
+                completedModules.add(currentView);
+            }
+            const mod = MODULES.find(m => m.id === currentView);
+            if (mod) renderLearningPanel(mod);
+            renderSidebar();
+        }
+
+        function updateGlobalProgress() {
+            const total = MODULES.length;
+            const done = completedModules.size;
+            const pct = Math.round((done / total) * 100);
+            document.getElementById('global-progress-text').textContent = `${pct}%`;
+            document.getElementById('completed-count').textContent = `${done}/${total}`;
+            document.getElementById('sidebar-progress-bar').style.width = `${pct}%`;
+        }
+
+        function showObjectInspector(userData) {
+            const card = document.getElementById('object-inspector-card');
+            document.getElementById('inspector-title').textContent = userData.infoTitle[currentLang];
+            document.getElementById('inspector-desc').textContent = userData.infoDesc[currentLang];
+            card.classList.remove('hidden');
+
+            // Ensure learning panel is visible if user clicked an object from Home
+            if (currentView === 'home') {
+                document.getElementById('learning-panel').classList.remove('hidden');
+                onWindowResize();
+            }
+        }
+
+        function closeInspector() {
+            document.getElementById('object-inspector-card').classList.add('hidden');
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const enBtn = document.getElementById('lang-en');
+            const hiBtn = document.getElementById('lang-hi');
+
+            if (lang === 'en') {
+                enBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-cyan-500 text-navy-950 shadow";
+                hiBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white";
+            } else {
+                hiBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-cyan-500 text-navy-950 shadow";
+                enBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white";
+            }
+
+            // Update static data-i18n labels
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (UI_STRINGS[lang][key]) {
+                    el.textContent = UI_STRINGS[lang][key];
+                }
+            });
+
+            renderSidebar();
+            if (currentView !== 'home' && currentView !== 'scenario') {
+                navigateTo(currentView);
+            }
+        }
+
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            const bd = document.getElementById('sidebar-backdrop');
+            sb.classList.toggle('-translate-x-full');
+            bd.classList.toggle('hidden');
+        }
+
+        function openScenarioModal() {
+            const modal = document.getElementById('scenario-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScenarioModal() {
+            const modal = document.getElementById('scenario-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Event Listeners & Boot
+        document.getElementById('sidebar-toggle').addEventListener('click', toggleSidebar);
+
+        window.onload = function () {
+            renderSidebar();
+            initThreeEngine();
+        };
+    </script>
+</body>
+  </html>
